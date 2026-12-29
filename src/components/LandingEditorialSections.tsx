@@ -1,0 +1,610 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useReducedMotion,
+} from 'motion/react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, AudioLines } from 'lucide-react';
+import { LongclawLogo, ModelLogo } from './Icons';
+import type { ChatModelId } from '../lib/models';
+import type { Language } from '../lib/i18n';
+import {
+  EDITORIAL_EASE,
+  EDITORIAL_VIEWPORT,
+  LIQUID_SPRING,
+} from '../lib/motion';
+
+type MiniEyeShape = 'round' | 'oval' | 'square';
+
+const MINI_EYE_DIMS: Record<
+  MiniEyeShape,
+  { width: number; height: number; borderRadius: number }
+> = {
+  round: { width: 48, height: 48, borderRadius: 24 },
+  oval: { width: 32, height: 56, borderRadius: 16 },
+  square: { width: 46, height: 46, borderRadius: 10 },
+};
+
+/**
+ * Interactive Voice Companion Eyes Bento Card
+ * Pure pupil-less sculptural Round, Oval, and Square eyes with click-to-smile & whole-eye gaze.
+ */
+export function VoiceEyesMiniShowcase({
+  lang,
+  onTryVoice,
+}: {
+  lang: Language;
+  onTryVoice: () => void;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  const cardRef = useRef<HTMLElement | null>(null);
+  const isInView = useInView(cardRef, { amount: 0.15 });
+  const [shape, setShape] = useState<MiniEyeShape>('round');
+  const [isBlinking, setIsBlinking] = useState(false);
+  const [isSmiling, setIsSmiling] = useState(false);
+  const [gaze, setGaze] = useState({ x: 0, y: 0 });
+
+  // Gentle organic blink every ~3.4s (only while visible on screen)
+  useEffect(() => {
+    if (prefersReducedMotion || !isInView) return;
+    let cancelled = false;
+    const schedule = () =>
+      window.setTimeout(() => {
+        if (cancelled) return;
+        setIsBlinking(true);
+        window.setTimeout(() => {
+          if (!cancelled) setIsBlinking(false);
+        }, 120);
+        timer = schedule();
+      }, 3100 + Math.random() * 1400);
+
+    let timer = schedule();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [prefersReducedMotion, isInView]);
+
+  // Subtle whole-eye gaze shift (only while visible on screen)
+  useEffect(() => {
+    if (prefersReducedMotion || !isInView) return;
+    const positions = [
+      { x: 0, y: 0 },
+      { x: 6, y: -2 },
+      { x: -6, y: 1.5 },
+      { x: 0, y: 0 },
+    ];
+    let idx = 0;
+    const id = window.setInterval(() => {
+      idx = (idx + 1) % positions.length;
+      setGaze(positions[idx]);
+    }, 2400);
+    return () => window.clearInterval(id);
+  }, [prefersReducedMotion, isInView]);
+
+  const dims = MINI_EYE_DIMS[shape];
+  const isTr = lang === 'tr';
+
+  const options: Array<{ id: MiniEyeShape; label: string }> = [
+    { id: 'round', label: isTr ? 'Yuvarlak' : 'Round' },
+    { id: 'oval', label: 'Oval' },
+    { id: 'square', label: isTr ? 'Kare' : 'Square' },
+  ];
+
+  const triggerPlayfulSmile = () => {
+    setIsSmiling(true);
+    window.setTimeout(() => setIsSmiling(false), 1400);
+  };
+
+  return (
+    <motion.article
+      ref={cardRef}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={EDITORIAL_VIEWPORT}
+      transition={{ duration: 0.52, delay: 0.12, ease: EDITORIAL_EASE }}
+      className="relative pt-8 border-t border-[var(--bd)] flex flex-col justify-between gap-6"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium text-[var(--mut)]">
+            {isTr ? 'Sesli sohbet · Komut duyarlı gözler' : 'Voice chat · Command-driven eyes'}
+          </p>
+          <h3 className="font-display text-lg sm:text-xl font-normal tracking-[-0.015em] text-[var(--tx)] text-balance">
+            {isTr ? 'Söylediklerine göre şekil alan sesli eşlikçi' : 'A voice companion that reacts to every command'}
+          </h3>
+        </div>
+        <button
+          type="button"
+          onClick={onTryVoice}
+          aria-label={isTr ? 'Sesli sohbeti dene' : 'Try voice chat'}
+          className="w-9 h-9 rounded-full border border-[var(--bd)] hover:bg-[var(--tx)] hover:text-[var(--bg)] hover:border-[var(--tx)] text-[var(--tx)] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+        >
+          <AudioLines className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Sculptural Mini Eye Stage */}
+      <div className="rounded-[24px] bg-[var(--surf)] py-7 px-4 flex flex-col items-center justify-center gap-5">
+        <button
+          type="button"
+          onClick={triggerPlayfulSmile}
+          aria-label={isTr ? 'Gözleri gülümset' : 'Tap eyes to smile'}
+          className="h-[62px] px-4 flex items-center justify-center cursor-pointer focus-visible:outline-none"
+        >
+          <motion.div
+            animate={prefersReducedMotion ? undefined : { x: gaze.x, y: gaze.y }}
+            transition={LIQUID_SPRING}
+            className="flex items-center justify-center gap-6 will-change-transform"
+          >
+            {[0, 1].map((idx) => (
+              <motion.div
+                key={idx}
+                animate={{
+                  width: dims.width,
+                  height: dims.height,
+                  borderRadius: dims.borderRadius,
+                  scaleY: isBlinking ? 0.06 : 1,
+                  scaleX: isBlinking
+                    ? 1.08
+                    : idx === 0
+                      ? 1 + gaze.x * 0.006
+                      : 1 - gaze.x * 0.006,
+                }}
+                transition={LIQUID_SPRING}
+                className="relative bg-[var(--tx)] overflow-hidden will-change-transform"
+              >
+                {/* Pure Crescent Smile Mask on Tap */}
+                <motion.div
+                  initial={false}
+                  animate={{ y: isSmiling ? '52%' : '106%' }}
+                  transition={LIQUID_SPRING}
+                  className="pointer-events-none absolute -left-2 -right-2 bottom-0 h-[82%] rounded-t-[100%] bg-[var(--surf)]"
+                />
+              </motion.div>
+            ))}
+          </motion.div>
+        </button>
+
+        {/* Soft Pill Shape Selector */}
+        <div
+          role="tablist"
+          aria-label={isTr ? 'Göz şekli seç' : 'Choose eye shape'}
+          className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--bg)] border border-[var(--bd)]/80"
+        >
+          {options.map((opt) => {
+            const active = shape === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setShape(opt.id)}
+                className={`relative px-3.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'bg-[var(--tx)] text-[var(--bg)]'
+                    : 'text-[var(--mut)] hover:text-[var(--tx)]'
+                }`}
+              >
+                <span>{opt.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
+const MODEL_QUALITATIVE_PROFILES: Record<
+  ChatModelId,
+  { speed: number; depth: number; creativity: number }
+> = {
+  'longclaw-auto': { speed: 97, depth: 99, creativity: 97 },
+  'longclaw-shina': { speed: 98, depth: 84, creativity: 100 },
+  'longclaw-clana': { speed: 86, depth: 100, creativity: 88 },
+  'longclaw-ultracode-1.1': { speed: 89, depth: 100, creativity: 100 },
+  'longclaw-ultracode-1': { speed: 84, depth: 99, creativity: 99 },
+  'longclaw-clawing-1.3-ultra': { speed: 78, depth: 100, creativity: 99 },
+  'longclaw-clawing-1.3-pro': { speed: 92, depth: 96, creativity: 96 },
+  'longclaw-clawing-1.3-low': { speed: 99, depth: 82, creativity: 86 },
+  'longclaw-clawing-1.2-ultra': { speed: 64, depth: 86, creativity: 84 },
+  'longclaw-clawing-1.2-pro': { speed: 84, depth: 78, creativity: 80 },
+  'longclaw-clawing-1.1-ultra': { speed: 68, depth: 74, creativity: 76 },
+  'longclaw-clawing-1.1-pro': { speed: 82, depth: 68, creativity: 72 },
+  'longclaw-clawing-1-pro': { speed: 80, depth: 64, creativity: 68 },
+  'longclaw-clawing-1.1-low': { speed: 95, depth: 56, creativity: 64 },
+  'longclaw-clawing-1.1': { speed: 88, depth: 62, creativity: 70 },
+};
+
+/**
+ * Architectural 2-Column Model Family Ledger & Interactive Dossier
+ * Displays spring-animated qualitative capability profiles in clean Plus Jakarta Sans.
+ */
+export function ModelFamilyLedger({
+  models,
+  lang,
+  onStartWorkspace,
+  onOpenBenchmarks,
+  compareLabel,
+}: {
+  models: ReadonlyArray<{
+    id: ChatModelId;
+    name: string;
+    tagline: string;
+    description: string;
+  }>;
+  lang: Language;
+  onStartWorkspace: () => void;
+  onOpenBenchmarks: () => void;
+  compareLabel: string;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const active = models[selectedIdx] || models[0];
+  const isTr = lang === 'tr';
+
+  const activeProfile = active
+    ? MODEL_QUALITATIVE_PROFILES[active.id] || { speed: 80, depth: 80, creativity: 80 }
+    : { speed: 80, depth: 80, creativity: 80 };
+
+  const isUltraCode =
+    active?.id === 'longclaw-ultracode-1.1' || active?.id === 'longclaw-ultracode-1';
+  const profileAxes = [
+    { label: isTr ? 'Yanıt hızı' : 'Response speed', value: activeProfile.speed },
+    {
+      label: isUltraCode
+        ? isTr
+          ? 'Kod doğruluğu ve mimari'
+          : 'Code accuracy & architecture'
+        : isTr
+          ? 'Akıl yürütme derinliği'
+          : 'Reasoning depth',
+      value: activeProfile.depth,
+    },
+    {
+      label: isUltraCode
+        ? isTr
+          ? 'Hata ayıklama ve optimizasyon'
+          : 'Debugging & optimization'
+        : isTr
+          ? 'Üretim ve yazım dengesi'
+          : 'Writing & synthesis',
+      value: activeProfile.creativity,
+    },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      {/* Left: Clean Unboxed Interactive Model Selector */}
+      <div className="lg:col-span-5 flex flex-col gap-1">
+        {models.map((m, idx) => {
+          const isSelected = idx === selectedIdx;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setSelectedIdx(idx)}
+              aria-pressed={isSelected}
+              className={`relative py-3.5 px-4 rounded-2xl text-left flex items-center justify-between gap-4 transition-all cursor-pointer group ${
+                isSelected
+                  ? 'bg-[var(--bg)] text-[var(--tx)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] border border-[var(--bd)]/90'
+                  : 'text-[var(--mut)] hover:text-[var(--tx)] hover:bg-[var(--bg)]/55 border border-transparent'
+              }`}
+            >
+              <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                <ModelLogo modelId={m.id} className="w-4.5 h-4.5 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-sm sm:text-[15px] font-medium tracking-[-0.01em] text-[var(--tx)] truncate">
+                    {m.name}
+                  </p>
+                  <p className="text-xs text-[var(--mut)] truncate">{m.tagline}</p>
+                </div>
+              </div>
+              <ArrowRight
+                className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-all duration-200 ${
+                  isSelected
+                    ? 'opacity-100 translate-x-0 text-[var(--tx)]'
+                    : 'opacity-0 -translate-x-1 group-hover:opacity-60 group-hover:translate-x-0'
+                }`}
+              />
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Right: Calm Model Specification Canvas */}
+      <div className="lg:col-span-7 relative rounded-[24px] bg-[var(--bg)] border border-[var(--bd)]/80 p-6 sm:p-9 flex flex-col justify-between gap-8">
+        <AnimatePresence mode="wait">
+          {active && (
+            <motion.div
+              key={active.id}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.26, ease: EDITORIAL_EASE }}
+              className="space-y-6"
+            >
+              <div className="flex items-center justify-between gap-4">
+                <ModelLogo modelId={active.id} className="w-8 h-8" />
+                <span className="text-xs font-medium tabular-nums text-[var(--mut)]">
+                  0{selectedIdx + 1} / 0{models.length}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-[var(--mut)]">
+                  <span>{active.tagline}</span>
+                  <span className="mx-2 opacity-50" aria-hidden="true">
+                    ·
+                  </span>
+                  <span>
+                    {isUltraCode
+                      ? isTr
+                        ? 'Kodlamaya özel mimari'
+                        : 'Dedicated coding engine'
+                      : isTr
+                        ? 'Otomatik efor yönlendirme'
+                        : 'Adaptive effort routing'}
+                  </span>
+                </p>
+                <h3 className="font-display text-2xl sm:text-[2.1rem] font-normal tracking-[-0.02em] text-[var(--tx)] text-balance">
+                  {active.name}
+                </h3>
+              </div>
+
+              <p className="text-[15.5px] sm:text-base text-[var(--mut)] leading-[1.78] max-w-xl">
+                {active.description}
+              </p>
+
+              {/* Delicate Qualitative Profile Bars */}
+              <div className="pt-2 space-y-3.5 max-w-lg">
+                {profileAxes.map((axis) => (
+                  <div key={axis.label} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-[var(--tx)]/85">{axis.label}</span>
+                      <span className="text-[11.5px] font-medium tabular-nums text-[var(--mut)]">
+                        {axis.value}
+                      </span>
+                    </div>
+                    <div className="h-1 w-full rounded-full bg-[var(--surf)] overflow-hidden">
+                      <motion.div
+                        initial={false}
+                        animate={{ width: `${axis.value}%` }}
+                        transition={LIQUID_SPRING}
+                        className="h-full rounded-full bg-[var(--tx)]"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="pt-6 border-t border-[var(--bd)]/75 flex flex-wrap items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={onStartWorkspace}
+            className="group inline-flex items-center gap-2 text-sm font-medium text-[var(--tx)] hover:opacity-75 transition-opacity cursor-pointer whitespace-nowrap"
+          >
+            <span>{isTr ? 'Çalışma alanında dene' : 'Try in workspace'}</span>
+            <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenBenchmarks}
+            className="group inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[var(--mut)] hover:text-[var(--tx)] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>{compareLabel}</span>
+            <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function renderSlashHighlight(text: string) {
+  const match = text.match(/^(\/[a-zA-ZçğıöşüÇĞİÖŞÜ0-9_-]+)(.*)$/);
+  if (!match) return <>“{text}”</>;
+  return (
+    <>
+      “
+      <span className="text-[14px] font-semibold text-[var(--editorial-accent)] mr-1">
+        {match[1]}
+      </span>
+      <span>{match[2]}”</span>
+    </>
+  );
+}
+
+/**
+ * Interactive Day-in-the-Life Editorial Chapters
+ * Compact horizontal chapter rail + calm full-focus conversation stage in Plus Jakarta Sans.
+ */
+export function InteractiveDayChapters({
+  items,
+  lang,
+}: {
+  items: ReadonlyArray<{
+    time: string;
+    title: string;
+    prompt: string;
+    answer: string;
+  }>;
+  lang: Language;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  const [activeIdx, setActiveIdx] = useState(0);
+  const current = items[activeIdx] || items[0];
+  const isTr = lang === 'tr';
+
+  if (!current) return null;
+
+  const stepPrev = () => setActiveIdx((prev) => (prev - 1 + items.length) % items.length);
+  const stepNext = () => setActiveIdx((prev) => (prev + 1) % items.length);
+
+  return (
+    <div className="space-y-6">
+      {/* Soft Time-of-Day Pill Rail */}
+      <div
+        role="tablist"
+        aria-label={isTr ? 'Günlük akış adımları' : 'Daily workflow moments'}
+        className="flex flex-wrap items-center gap-2.5"
+      >
+        {items.map((item, idx) => {
+          const isActive = idx === activeIdx;
+          return (
+            <button
+              key={idx}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveIdx(idx)}
+              className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full text-left transition-all cursor-pointer ${
+                isActive
+                  ? 'bg-[var(--tx)] text-[var(--bg)]'
+                  : 'bg-[var(--bg)] text-[var(--mut)] border border-[var(--bd)]/90 hover:text-[var(--tx)] hover:border-[var(--tx)]/30'
+              }`}
+            >
+              <span className={`text-xs tabular-nums font-medium ${isActive ? 'opacity-75' : 'opacity-70'}`}>
+                {item.time}
+              </span>
+              <span className="text-[13.5px] font-medium tracking-[-0.01em] line-clamp-1">
+                {item.title}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Serene Rounded Editorial Dialogue Stage */}
+      <div className="rounded-[24px] bg-[var(--bg)] border border-[var(--bd)]/80 p-6 sm:p-9">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeIdx}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start"
+          >
+            <div className="lg:col-span-4 space-y-2">
+              <div className="flex items-center gap-2 text-xs text-[var(--mut)] tabular-nums font-medium">
+                <span className="text-[var(--tx)]">{current.time}</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  0{activeIdx + 1} / 0{items.length}
+                </span>
+              </div>
+              <h3 className="font-display text-2xl sm:text-[1.7rem] font-normal tracking-[-0.02em] text-[var(--tx)] text-balance leading-snug">
+                {current.title}
+              </h3>
+            </div>
+
+            <div className="lg:col-span-8 space-y-5">
+              <div className="pb-4 border-b border-[var(--bd)]/75">
+                <p className="text-[15.5px] sm:text-[16.5px] font-medium text-[var(--tx)] leading-relaxed">
+                  {renderSlashHighlight(current.prompt)}
+                </p>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <LongclawLogo className="w-4 h-4 text-[var(--tx)] shrink-0 mt-1" />
+                <p className="text-[15px] text-[var(--mut)] leading-[1.78] whitespace-pre-line">
+                  {current.answer}
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Quiet Step Controls */}
+        <div className="mt-8 pt-5 border-t border-[var(--bd)]/75 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            {items.map((_, i) => (
+              <span
+                key={i}
+                className={`h-1 rounded-full transition-all duration-300 ${
+                  i === activeIdx ? 'w-7 bg-[var(--tx)]' : 'w-2 bg-[var(--bd)]'
+                }`}
+              />
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={stepPrev}
+              aria-label={isTr ? 'Önceki adım' : 'Previous moment'}
+              className="w-9 h-9 rounded-full border border-[var(--bd)] hover:bg-[var(--surf)] text-[var(--tx)] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={stepNext}
+              aria-label={isTr ? 'Sonraki adım' : 'Next moment'}
+              className="w-9 h-9 rounded-full border border-[var(--bd)] hover:bg-[var(--surf)] text-[var(--tx)] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Editorial Closing Band
+ * Sculptural, softly rounded inverted pure black & white closing statement.
+ */
+export function HorizonClosingBand({
+  title,
+  subtitle,
+  ctaLabel,
+  onStart,
+}: {
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  theme?: 'light' | 'dark';
+  onStart: () => void;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+
+  return (
+    <motion.div
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={EDITORIAL_VIEWPORT}
+      transition={{ duration: 0.48, ease: EDITORIAL_EASE }}
+      className="relative mt-22 sm:mt-26 rounded-[28px] bg-[var(--tx)] text-[var(--bg)] px-6 sm:px-16 py-16 sm:py-24 overflow-hidden"
+    >
+      <div className="relative z-10 max-w-2xl mx-auto text-center">
+        <LongclawLogo className="w-8 h-8 text-[var(--bg)] mx-auto mb-6" />
+        <h3 className="font-display text-3xl sm:text-[3rem] font-normal tracking-[-0.02em] text-[var(--bg)] leading-[1.09] text-balance">
+          {title}
+        </h3>
+        <p className="mt-4 text-[15px] sm:text-base opacity-76 leading-relaxed max-w-lg mx-auto">
+          {subtitle}
+        </p>
+        <div className="mt-9 flex justify-center">
+          <button
+            type="button"
+            onClick={onStart}
+            className="group inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-[var(--bg)] text-[var(--tx)] font-medium text-sm hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+          >
+            <span>{ctaLabel}</span>
+            <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </button>
+        </div>
+      </div>
+    </motion.div>
+  );
+}

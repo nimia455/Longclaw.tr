@@ -1,0 +1,605 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile document containing account metadata, awarded medals, and moderation status",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "emailVerified": {
+          "type": "boolean"
+        },
+        "medals": {
+          "type": "array",
+          "description": "Up to 10 allowlisted medal identifiers awarded by an administrator"
+        },
+        "customMedals": {
+          "type": "array",
+          "description": "Up to 20 custom administrator-created medals with chosen icon, color, name, and description"
+        },
+        "terminated": {
+          "type": "boolean",
+          "description": "Whether the account has been terminated by an administrator"
+        },
+        "terminatedReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "terminatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "bannedUntil": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC timestamp until which the account is temporarily banned"
+        },
+        "banReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "bannedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "activeChatId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "activeChatTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "email", "createdAt", "updatedAt"]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "User chat conversation session with messages and settings",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["chat", "sum", "write"]
+        },
+        "depth": {
+          "type": "string",
+          "enum": ["fast", "mid", "deep", "vision"]
+        },
+        "pin": {
+          "type": "boolean"
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional ChatFolder document ID this chat belongs to (empty string if uncategorized)"
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 8 short lowercase tags for organizing and filtering chats"
+        },
+        "messages": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "title", "mode", "depth", "createdAt", "updatedAt"]
+    },
+    "ChatFolder": {
+      "title": "ChatFolder",
+      "description": "User-created folder & project workspace with optional shared rules and persistent reference docs",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "color": {
+          "type": "string",
+          "enum": ["stone", "clay", "amber", "emerald", "sky", "indigo", "rose"]
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional project-wide custom rules and context automatically applied to all chats in this folder"
+        },
+        "docs": {
+          "type": "array",
+          "description": "Up to 8 persistent project notes or uploaded text reference files ({ id, name, content, updatedAt })"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "name", "color", "createdAt", "updatedAt"]
+    },
+    "SavedPrompt": {
+      "title": "SavedPrompt",
+      "description": "Reusable prompt template saved in a user's personal prompt library with optional {{variable}} placeholders",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "category": {
+          "type": "string",
+          "enum": ["writing", "coding", "analysis", "research", "productivity", "custom"]
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 6 short lowercase tags for filtering saved prompts"
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "usageCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "title", "content", "category", "favorite", "usageCount", "createdAt", "updatedAt"]
+    },
+    "UserMemory": {
+      "title": "UserMemory",
+      "description": "Private personal memory item remembered by Longclaw for a specific user across chats",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "category": {
+          "type": "string",
+          "enum": ["profile", "preference", "work", "style", "goal"]
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "text", "category", "pinned", "enabled", "createdAt", "updatedAt"]
+    },
+    "CustomPersona": {
+      "title": "CustomPersona",
+      "description": "User-defined AI persona with custom system instructions, tone, and icon",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "instructions": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["balanced", "concise", "warm", "analytical", "creative", "direct"]
+        },
+        "icon": {
+          "type": "string",
+          "enum": ["sparkles", "code", "pen", "compass", "graduation", "briefcase", "flame", "brain"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "name", "instructions", "tone", "icon", "createdAt", "updatedAt"]
+    },
+    "SlashCommand": {
+      "title": "SlashCommand",
+      "description": "User-defined custom slash command shortcut and prompt template",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{0,31}$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "name", "prompt", "createdAt", "updatedAt"]
+    },
+    "ScheduledTask": {
+      "title": "ScheduledTask",
+      "description": "User-scheduled recurring or one-time automated AI chat task",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "scheduleType": {
+          "type": "string",
+          "enum": ["once", "hourly", "daily", "weekdays", "weekly"]
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "depth": {
+          "type": "string",
+          "enum": ["fast", "mid", "deep", "vision"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "completed"]
+        },
+        "nextRunAt": {
+          "type": "number"
+        },
+        "lastRunAt": {
+          "type": "number"
+        },
+        "lastChatId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "runCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "prompt",
+        "scheduleType",
+        "model",
+        "depth",
+        "status",
+        "nextRunAt",
+        "runCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Global platform configuration controlled exclusively by verified administrators",
+      "type": "object",
+      "properties": {
+        "endOfEraEnabled": {
+          "type": "boolean",
+          "description": "When true, gates non-admin visitors behind the End of an Era screen and LongClaw Wrapped"
+        },
+        "maintenanceMode": {
+          "type": "boolean"
+        },
+        "maintenanceMessage": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "announcementEnabled": {
+          "type": "boolean"
+        },
+        "announcementText": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "allowGuestAccess": {
+          "type": "boolean"
+        },
+        "imageGenEnabled": {
+          "type": "boolean"
+        },
+        "imageCooldownSeconds": {
+          "type": "number"
+        },
+        "defaultDepth": {
+          "type": "string",
+          "enum": ["fast", "mid", "deep"]
+        },
+        "maxMessageChars": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "maintenanceMode",
+        "announcementEnabled",
+        "allowGuestAccess",
+        "imageGenEnabled",
+        "imageCooldownSeconds",
+        "defaultDepth",
+        "maxMessageChars",
+        "updatedAt"
+      ]
+    },
+    "ModelMemoryConfig": {
+      "title": "ModelMemoryConfig",
+      "description": "Permanent global knowledge, creator facts, and directives engraved into Longclaw models by verified administrators",
+      "type": "object",
+      "properties": {
+        "memories": {
+          "type": "array",
+          "description": "Up to 50 structured permanent memory items ({ id, text, category, createdAt, createdBy })"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["memories", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized co-administrator registry document keyed by Firebase Auth UID",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "TestConnection": {
+      "title": "TestConnection",
+      "description": "Smoke test connection health verification document",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Stores user profiles with owner and verified administrator access"
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": "ChatSession",
+      "description": "Stores conversation sessions for a specific user (readable/deletable by verified administrators)"
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": "ChatFolder",
+      "description": "Stores user-created chat folders for grouping conversations"
+    },
+    "/users/{userId}/prompts/{promptId}": {
+      "schema": "SavedPrompt",
+      "description": "Stores user-saved reusable prompt templates and favorites"
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": "UserMemory",
+      "description": "Stores private per-user personal memories that guide Longclaw responses"
+    },
+    "/users/{userId}/personas/{personaId}": {
+      "schema": "CustomPersona",
+      "description": "Stores user-created custom AI personas and response instructions"
+    },
+    "/users/{userId}/commands/{commandId}": {
+      "schema": "SlashCommand",
+      "description": "Stores custom slash commands created by a specific user"
+    },
+    "/users/{userId}/scheduledTasks/{taskId}": {
+      "schema": "ScheduledTask",
+      "description": "Stores scheduled chat tasks for a specific user (readable, pausable, and deletable by verified administrators)"
+    },
+    "/platform/{configId}": {
+      "schema": "PlatformConfig",
+      "description": "Stores non-PII global platform settings at /platform/config and permanent model memories at /platform/model_memory (public get, admin-only write)"
+    },
+    "/admins/{adminId}": {
+      "schema": "AdminRecord",
+      "description": "Stores delegated administrator UIDs managed strictly by the primary verified administrator"
+    },
+    "/test/{docId}": {
+      "schema": "TestConnection",
+      "description": "Test collection for SDK connectivity checks"
+    }
+  }
+}
