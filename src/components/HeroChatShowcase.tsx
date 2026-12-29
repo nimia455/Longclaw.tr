@@ -172,18 +172,24 @@ export function HeroChatShowcase({
       ? [
           {
             label: 'E-posta',
+            threadTitle: 'Sabah gelen kutusu',
+            threadSub: '3 özet · E-posta',
             thinking: 'Son e-postalar özetleniyor…',
             route: 'Clawing 1.3 Pro',
             Icon: Mail,
           },
           {
             label: 'Canlı kod',
+            threadTitle: 'Kronometre önizleme',
+            threadSub: 'Canlı bileşen · Kod',
             thinking: 'Canlı önizleme oluşturuluyor…',
             route: 'UltraCode 1.1',
             Icon: Code2,
           },
           {
             label: '/takvim',
+            threadTitle: 'Ekip toplantısı',
+            threadSub: 'Yarın 10:00 · Takvim',
             thinking: 'Takvim kaydı ekleniyor…',
             route: 'Clawing 1.3 Low',
             Icon: Calendar,
@@ -192,18 +198,24 @@ export function HeroChatShowcase({
       : [
           {
             label: 'Inbox',
+            threadTitle: 'Morning inbox brief',
+            threadSub: '3 threads · Mail',
             thinking: 'Summarizing recent threads…',
             route: 'Clawing 1.3 Pro',
             Icon: Mail,
           },
           {
             label: 'Live code',
+            threadTitle: 'Stopwatch component',
+            threadSub: 'Live preview · Code',
             thinking: 'Building interactive preview…',
             route: 'UltraCode 1.1',
             Icon: Code2,
           },
           {
             label: '/calendar',
+            threadTitle: 'Team sync invite',
+            threadSub: 'Tomorrow 10:00 · Calendar',
             thinking: 'Scheduling on Calendar…',
             route: 'Clawing 1.3 Low',
             Icon: Calendar,
@@ -334,23 +346,29 @@ export function HeroChatShowcase({
   return (
     <motion.div
       ref={containerRef}
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 24, scale: 0.98 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 24, scale: 0.985 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.6, delay: 0.18, ease: EDITORIAL_EASE }}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className={`${className} text-left rounded-[24px] bg-[var(--card)] border border-[var(--bd)]/90 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.14),0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-[0_28px_72px_-26px_rgba(0,0,0,0.75)] overflow-hidden`}
+      className={`${className} text-left rounded-[26px] bg-[var(--card)] border border-[var(--bd)]/90 shadow-[0_28px_72px_-32px_rgba(0,0,0,0.14),0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-[0_32px_84px_-28px_rgba(0,0,0,0.78)] overflow-hidden`}
     >
-      {/* Top Window Chrome: Brand Identity + Flat Underlined Scenario Switcher */}
-      <div className="px-4 sm:px-5 h-11 border-b border-[var(--bd)] flex items-center justify-between gap-2 sm:gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <LongclawLogo className="w-[17px] h-[17px] text-[var(--tx)] shrink-0" />
-          <span className="truncate text-xs sm:text-[13px] font-semibold tracking-tight text-[var(--tx)]">
+      {/* Top Window Chrome: Brand Identity + Quiet Route + Flat Underlined Scenario Switcher */}
+      <div className="px-5 sm:px-7 h-12 border-b border-[var(--bd)] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <LongclawLogo className="w-[18px] h-[18px] text-[var(--tx)] shrink-0" />
+          <span className="truncate text-xs sm:text-[13.5px] font-semibold tracking-tight text-[var(--tx)]">
             {badgeLabel}
+          </span>
+          <span className="hidden md:inline text-xs text-[var(--mut)]/55" aria-hidden="true">
+            ·
+          </span>
+          <span className="hidden md:inline text-xs text-[var(--mut)] truncate">
+            {activeMeta.route}
           </span>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-4 h-full shrink-0">
+        <div className="flex items-center gap-3 sm:gap-5 h-full shrink-0">
           {conversations.map((_, idx) => {
             const meta = scenarios[idx % scenarios.length];
             const Icon = meta.Icon;
@@ -362,13 +380,13 @@ export function HeroChatShowcase({
                 title={meta.label}
                 aria-label={meta.label}
                 onClick={() => setActiveIdx(idx)}
-                className={`relative h-full inline-flex items-center gap-1.5 px-1.5 sm:px-0 text-[11.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`relative h-full inline-flex items-center gap-1.5 px-1.5 sm:px-0 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? 'text-[var(--tx)] font-semibold'
                     : 'text-[var(--mut)] hover:text-[var(--tx)]'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">{meta.label}</span>
                 {active && (
                   <motion.span
@@ -384,276 +402,339 @@ export function HeroChatShowcase({
         </div>
       </div>
 
-      {/* Main Conversation Stage */}
-      <div className="px-4 sm:px-6 pt-5 pb-4 min-h-[228px] sm:min-h-[244px] flex flex-col justify-between gap-4">
-        <div className="space-y-4">
-          {/* User Sent Message Bubble — tactile spring lift from bottom composer */}
-          <div className="min-h-[44px] flex justify-end items-start">
+      {/* Widescreen Workspace Body: Subtle Desktop Thread Rail + Spacious Main Conversation Stage */}
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        {/* Minimalist Desktop Thread Rail */}
+        <aside
+          aria-label={lang === 'tr' ? 'Örnek sohbetler' : 'Sample conversations'}
+          className="hidden lg:flex lg:col-span-3 flex-col justify-between border-r border-[var(--bd)]/80 bg-[var(--surf)]/35 p-4"
+        >
+          <div className="space-y-2">
+            <p className="px-2.5 pt-0.5 pb-1 text-[11.5px] font-medium text-[var(--mut)]">
+              {lang === 'tr' ? 'Çalışma alanı' : 'Workspace'}
+            </p>
+            <div className="space-y-1">
+              {conversations.map((_, idx) => {
+                const meta = scenarios[idx % scenarios.length];
+                const Icon = meta.Icon;
+                const active = currentIdx === idx;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveIdx(idx)}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl transition-colors cursor-pointer flex items-start gap-2.5 ${
+                      active
+                        ? 'bg-[var(--card)] border border-[var(--bd)]/90 text-[var(--tx)]'
+                        : 'border border-transparent text-[var(--mut)] hover:text-[var(--tx)] hover:bg-[var(--card)]/60'
+                    }`}
+                  >
+                    <Icon
+                      className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
+                        active ? 'text-[var(--tx)]' : 'text-[var(--mut)]'
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <p
+                        className={`text-[12.5px] truncate leading-snug ${
+                          active ? 'font-semibold text-[var(--tx)]' : 'font-medium'
+                        }`}
+                      >
+                        {meta.threadTitle}
+                      </p>
+                      <p className="text-[11px] text-[var(--mut)] truncate mt-0.5">
+                        {meta.threadSub}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onTryLongclaw}
+            className="mt-6 w-full px-3 py-2 rounded-xl border border-[var(--bd)]/80 bg-[var(--bg)]/70 hover:border-[var(--tx)]/30 text-left text-[11.5px] font-medium text-[var(--mut)] hover:text-[var(--tx)] transition-colors cursor-pointer flex items-center justify-between gap-2"
+          >
+            <span className="truncate">
+              {lang === 'tr' ? 'Yeni sohbet başlat' : 'Start a new chat'}
+            </span>
+            <ArrowUp className="w-3 h-3 rotate-45 shrink-0" />
+          </button>
+        </aside>
+
+        {/* Spacious Main Conversation Stage */}
+        <div className="lg:col-span-9 px-5 sm:px-8 lg:px-10 pt-6 pb-5 min-h-[268px] sm:min-h-[296px] flex flex-col justify-between gap-5">
+          <div className="space-y-5">
+            {/* User Sent Message Bubble — tactile spring lift from bottom composer */}
+            <div className="min-h-[46px] flex justify-end items-start">
+              <AnimatePresence mode="wait">
+                {sentQuestion && (
+                  <motion.div
+                    key={`${lang}-q-${currentIdx}`}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 28, scale: 0.94 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10, scale: 0.97 }}
+                    transition={LIQUID_SPRING}
+                    className="bubble-3d-user inline-block max-w-[88%] sm:max-w-[78%] px-4.5 py-2.5 rounded-[20px] rounded-br-[6px] text-[14px] sm:text-[15px] font-medium leading-snug origin-bottom-right"
+                  >
+                    {renderPromptText(sentQuestion, true)}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Longclaw Assistant Reply Row */}
             <AnimatePresence mode="wait">
-              {sentQuestion && (
+              {stage !== 'composing' && stage !== 'launching' && (
                 <motion.div
-                  key={`${lang}-q-${currentIdx}`}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 30, scale: 0.93 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10, scale: 0.97 }}
-                  transition={LIQUID_SPRING}
-                  className="bubble-3d-user inline-block max-w-[88%] px-4 py-2.5 rounded-[20px] rounded-br-[6px] text-[14px] sm:text-[14.5px] font-medium leading-snug origin-bottom-right"
+                  key={`${lang}-a-${currentIdx}`}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                  transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+                  className="flex items-start gap-3.5"
                 >
-                  {renderPromptText(sentQuestion, true)}
+                  <div className="relative w-7.5 h-7.5 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-7.5 h-7.5 rounded-lg bg-[var(--surf)] flex items-center justify-center">
+                      <LongclawLogo className="w-[15px] h-[15px] text-[var(--tx)]" />
+                    </div>
+                    <AnimatePresence>
+                      {stage === 'thinking' && !prefersReducedMotion && (
+                        <motion.svg
+                          key="avatar-orbit"
+                          viewBox="0 0 36 36"
+                          initial={{ opacity: 0, scale: 0.88 }}
+                          animate={{ opacity: 1, scale: 1, rotate: 360 }}
+                          exit={{ opacity: 0, scale: 0.92 }}
+                          transition={{
+                            opacity: { duration: 0.2 },
+                            scale: { duration: 0.25, ease: LIQUID_EASE },
+                            rotate: { duration: 1.4, repeat: Infinity, ease: 'linear' },
+                          }}
+                          className="pointer-events-none absolute inset-0 w-full h-full"
+                          aria-hidden="true"
+                        >
+                          <circle
+                            cx="18"
+                            cy="18"
+                            r="16.5"
+                            fill="none"
+                            stroke="var(--editorial-accent)"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeDasharray="24 80"
+                          />
+                        </motion.svg>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <AnimatePresence mode="wait">
+                      {stage === 'thinking' ? (
+                        <motion.div
+                          key="thinking-state"
+                          initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
+                          transition={{ duration: 0.2, ease: LIQUID_EASE }}
+                          className="py-1 space-y-2.5"
+                        >
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mut)]">
+                            <span className="font-medium text-[var(--tx)]/85">
+                              {activeMeta.thinking}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{activeMeta.route}</span>
+                          </div>
+                          {/* Crisp Scanning Shimmer Lines (zero blur) */}
+                          <div className="space-y-1.5 max-w-md" aria-hidden="true">
+                            {[0, 1].map((lineIdx) => (
+                              <div
+                                key={lineIdx}
+                                className={`h-1.5 rounded-full bg-[var(--surf)] overflow-hidden ${
+                                  lineIdx === 0 ? 'w-full' : 'w-2/3'
+                                }`}
+                              >
+                                <motion.div
+                                  animate={
+                                    prefersReducedMotion
+                                      ? undefined
+                                      : { x: ['-100%', '220%'] }
+                                  }
+                                  transition={{
+                                    duration: 1.15,
+                                    repeat: Infinity,
+                                    delay: lineIdx * 0.16,
+                                    ease: 'easeInOut',
+                                  }}
+                                  className="h-full w-1/2 rounded-full bg-[var(--editorial-accent)]/50"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key="reply-state"
+                          initial={prefersReducedMotion ? false : { opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ duration: 0.2 }}
+                        >
+                          {/* Smooth Word-Glide Stream with comfortable reading measure */}
+                          <p className="text-[14.5px] sm:text-[15.5px] leading-[1.72] text-[var(--tx)]/92 max-w-[66ch]">
+                            {visibleWords.map((word, idx) => (
+                              <motion.span
+                                key={`${currentIdx}-${idx}`}
+                                initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
+                                className="inline-block mr-[0.28em]"
+                              >
+                                {word}
+                              </motion.span>
+                            ))}
+                            {stage === 'streaming' && (
+                              <span
+                                className="inline-block w-[2px] h-[0.95em] rounded-full bg-[var(--ac)] align-[-0.14em] animate-[blink_0.85s_steps(1)_infinite]"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </p>
+
+                          {/* Contextual Micro-Artifact after reply finishes streaming */}
+                          <AnimatePresence>
+                            {stage === 'done' && (
+                              <motion.div
+                                key={`artifact-${currentIdx}`}
+                                initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={prefersReducedMotion ? undefined : { opacity: 0, y: 4 }}
+                                transition={LIQUID_SPRING}
+                              >
+                                {currentIdx === 0 && (
+                                  <div className="mt-4 pt-3.5 border-t border-[var(--bd)]/75 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[var(--tx)]/88">
+                                    {(lang === 'tr'
+                                      ? ['Perşembe 14:00', 'Bütçe onaylı', 'Metin onayı bekleniyor']
+                                      : ['Thu 14:00 review', 'Budget approved', 'Copy sign-off']
+                                    ).map((item, idx) => (
+                                      <motion.span
+                                        key={item}
+                                        initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{
+                                          duration: 0.24,
+                                          delay: idx * 0.07,
+                                          ease: EDITORIAL_EASE,
+                                        }}
+                                        className="inline-flex items-center gap-1.5 font-medium"
+                                      >
+                                        <AnimatedMiniTick delay={idx * 0.07 + 0.05} />
+                                        <span>{item}</span>
+                                      </motion.span>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {currentIdx === 1 && <MiniLiveTimer lang={lang} />}
+
+                                {currentIdx === 2 && (
+                                  <div className="mt-4 pt-3.5 border-t border-[var(--bd)] flex items-center justify-between gap-4">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <Calendar className="w-4 h-4 text-[var(--tx)] shrink-0" />
+                                      <div className="min-w-0">
+                                        <p className="text-xs sm:text-[13px] font-semibold text-[var(--tx)] truncate">
+                                          {lang === 'tr' ? 'Ekip Toplantısı' : 'Team Call'}
+                                        </p>
+                                        <p className="text-[11.5px] text-[var(--mut)] tabular-nums">
+                                          {lang === 'tr'
+                                            ? 'Yarın · 10:00 – 11:00'
+                                            : 'Tomorrow · 10:00 – 11:00'}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <span className="inline-flex items-center gap-1.5 text-[var(--tx)] text-xs font-medium shrink-0">
+                                      <AnimatedMiniTick delay={0.08} />
+                                      <span>{lang === 'tr' ? 'Onaylandı' : 'Approved'}</span>
+                                    </span>
+                                  </div>
+                                )}
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Longclaw Assistant Reply Row */}
-          <AnimatePresence mode="wait">
-            {stage !== 'composing' && stage !== 'launching' && (
-              <motion.div
-                key={`${lang}-a-${currentIdx}`}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-                transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
-                className="flex items-start gap-3"
-              >
-                <div className="relative w-7 h-7 flex items-center justify-center shrink-0 mt-0.5">
-                  <div className="w-7 h-7 rounded-lg bg-[var(--surf)] flex items-center justify-center">
-                    <LongclawLogo className="w-[15px] h-[15px] text-[var(--tx)]" />
-                  </div>
-                  <AnimatePresence>
-                    {stage === 'thinking' && !prefersReducedMotion && (
-                      <motion.svg
-                        key="avatar-orbit"
-                        viewBox="0 0 36 36"
-                        initial={{ opacity: 0, scale: 0.88 }}
-                        animate={{ opacity: 1, scale: 1, rotate: 360 }}
-                        exit={{ opacity: 0, scale: 0.92 }}
-                        transition={{
-                          opacity: { duration: 0.2 },
-                          scale: { duration: 0.25, ease: LIQUID_EASE },
-                          rotate: { duration: 1.4, repeat: Infinity, ease: 'linear' },
-                        }}
-                        className="pointer-events-none absolute inset-0 w-full h-full"
-                        aria-hidden="true"
-                      >
-                        <circle
-                          cx="18"
-                          cy="18"
-                          r="16.5"
-                          fill="none"
-                          stroke="var(--editorial-accent)"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                          strokeDasharray="24 80"
-                        />
-                      </motion.svg>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <AnimatePresence mode="wait">
-                    {stage === 'thinking' ? (
-                      <motion.div
-                        key="thinking-state"
-                        initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
-                        transition={{ duration: 0.2, ease: LIQUID_EASE }}
-                        className="py-1 space-y-2"
-                      >
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mut)]">
-                          <span className="font-medium text-[var(--tx)]/85">
-                            {activeMeta.thinking}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{activeMeta.route}</span>
-                        </div>
-                        {/* Crisp Scanning Shimmer Lines (zero blur) */}
-                        <div className="space-y-1.5 max-w-sm" aria-hidden="true">
-                          {[0, 1].map((lineIdx) => (
-                            <div
-                              key={lineIdx}
-                              className={`h-1.5 rounded-full bg-[var(--surf)] overflow-hidden ${
-                                lineIdx === 0 ? 'w-full' : 'w-2/3'
-                              }`}
-                            >
-                              <motion.div
-                                animate={
-                                  prefersReducedMotion
-                                    ? undefined
-                                    : { x: ['-100%', '220%'] }
-                                }
-                                transition={{
-                                  duration: 1.15,
-                                  repeat: Infinity,
-                                  delay: lineIdx * 0.16,
-                                  ease: 'easeInOut',
-                                }}
-                                className="h-full w-1/2 rounded-full bg-[var(--editorial-accent)]/50"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        key="reply-state"
-                        initial={prefersReducedMotion ? false : { opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        {/* Smooth Word-Glide Stream */}
-                        <p className="text-[14px] sm:text-[15px] leading-[1.7] text-[var(--tx)]/92">
-                          {visibleWords.map((word, idx) => (
-                            <motion.span
-                              key={`${currentIdx}-${idx}`}
-                              initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
-                              className="inline-block mr-[0.28em]"
-                            >
-                              {word}
-                            </motion.span>
-                          ))}
-                          {stage === 'streaming' && (
-                            <span
-                              className="inline-block w-[2px] h-[0.95em] rounded-full bg-[var(--ac)] align-[-0.14em] animate-[blink_0.85s_steps(1)_infinite]"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </p>
-
-                        {/* Contextual Micro-Artifact after reply finishes streaming */}
-                        <AnimatePresence>
-                          {stage === 'done' && (
-                            <motion.div
-                              key={`artifact-${currentIdx}`}
-                              initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={prefersReducedMotion ? undefined : { opacity: 0, y: 4 }}
-                              transition={LIQUID_SPRING}
-                            >
-                              {currentIdx === 0 && (
-                                <div className="mt-3.5 pt-3 border-t border-[var(--bd)]/75 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--tx)]/88">
-                                  {(lang === 'tr'
-                                    ? ['Perşembe 14:00', 'Bütçe onaylı', 'Metin onayı bekleniyor']
-                                    : ['Thu 14:00 review', 'Budget approved', 'Copy sign-off']
-                                  ).map((item, idx) => (
-                                    <motion.span
-                                      key={item}
-                                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                                      animate={{ opacity: 1, y: 0 }}
-                                      transition={{
-                                        duration: 0.24,
-                                        delay: idx * 0.07,
-                                        ease: EDITORIAL_EASE,
-                                      }}
-                                      className="inline-flex items-center gap-1.5 font-medium"
-                                    >
-                                      <AnimatedMiniTick delay={idx * 0.07 + 0.05} />
-                                      <span>{item}</span>
-                                    </motion.span>
-                                  ))}
-                                </div>
-                              )}
-
-                              {currentIdx === 1 && <MiniLiveTimer lang={lang} />}
-
-                              {currentIdx === 2 && (
-                                <div className="mt-3.5 pt-3 border-t border-[var(--bd)] flex items-center justify-between gap-3">
-                                  <div className="flex items-center gap-2.5 min-w-0">
-                                    <Calendar className="w-4 h-4 text-[var(--tx)] shrink-0" />
-                                    <div className="min-w-0">
-                                      <p className="text-xs font-semibold text-[var(--tx)] truncate">
-                                        {lang === 'tr' ? 'Ekip Toplantısı' : 'Team Call'}
-                                      </p>
-                                      <p className="text-[11.5px] text-[var(--mut)] tabular-nums">
-                                        {lang === 'tr'
-                                          ? 'Yarın · 10:00 – 11:00'
-                                          : 'Tomorrow · 10:00 – 11:00'}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <span className="inline-flex items-center gap-1.5 rounded-full text-[var(--tx)] border border-[var(--bd)] bg-[var(--surf)] px-3 py-1 text-[11px] font-medium shrink-0">
-                                    <AnimatedMiniTick delay={0.08} />
-                                    <span>{lang === 'tr' ? 'Onaylandı' : 'Approved'}</span>
-                                  </span>
-                                </div>
-                              )}
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* Bottom Tactile Composer Strip */}
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={onTryLongclaw}
-            className="w-full flex items-center justify-between gap-3 pl-4 pr-2 py-2.5 rounded-2xl bg-[var(--bg)]/85 border border-[var(--bd)]/85 hover:border-[var(--tx)]/28 transition-colors text-left cursor-pointer group"
-          >
-            <span className="text-xs sm:text-[13.5px] truncate min-w-0 flex-1">
-              {stage === 'composing' || stage === 'launching' ? (
-                <span className="text-[var(--tx)] font-medium">
-                  {renderPromptText(composerText)}
-                  <span
-                    className="inline-block w-[1.5px] h-[0.95em] ml-0.5 bg-[var(--tx)] align-[-0.14em] animate-[blink_0.85s_steps(1)_infinite]"
-                    aria-hidden="true"
-                  />
-                </span>
-              ) : (
-                <span className="text-[var(--mut)] group-hover:text-[var(--tx)]/80 transition-colors">
-                  {lang === 'tr'
-                    ? 'Longclaw’a bir şey sor veya / komutunu dene…'
-                    : 'Ask Longclaw anything or try a / command…'}
-                </span>
-              )}
-            </span>
-
-            <span className="relative inline-flex items-center justify-center shrink-0">
-              {/* Expanding Tactile Send Ripple */}
-              <AnimatePresence>
-                {sendRipple && !prefersReducedMotion && (
-                  <motion.span
-                    key="send-ripple"
-                    initial={{ scale: 0.8, opacity: 0.55 }}
-                    animate={{ scale: 1.75, opacity: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.34, ease: EDITORIAL_EASE }}
-                    className="pointer-events-none absolute inset-0 rounded-full border border-[var(--ac)]"
-                    aria-hidden="true"
-                  />
+          {/* Wide Bottom Tactile Composer Strip */}
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={onTryLongclaw}
+              className="w-full flex items-center justify-between gap-4 pl-5 pr-2.5 py-3 rounded-2xl bg-[var(--bg)]/90 border border-[var(--bd)]/90 hover:border-[var(--tx)]/30 transition-colors text-left cursor-pointer group"
+            >
+              <span className="text-xs sm:text-[14px] truncate min-w-0 flex-1">
+                {stage === 'composing' || stage === 'launching' ? (
+                  <span className="text-[var(--tx)] font-medium">
+                    {renderPromptText(composerText)}
+                    <span
+                      className="inline-block w-[1.5px] h-[0.95em] ml-0.5 bg-[var(--tx)] align-[-0.14em] animate-[blink_0.85s_steps(1)_infinite]"
+                      aria-hidden="true"
+                    />
+                  </span>
+                ) : (
+                  <span className="text-[var(--mut)] group-hover:text-[var(--tx)]/80 transition-colors">
+                    {lang === 'tr'
+                      ? 'Longclaw’a bir şey sor veya / komutunu dene…'
+                      : 'Ask Longclaw anything or try a / command…'}
+                  </span>
                 )}
-              </AnimatePresence>
+              </span>
 
-              <motion.span
-                animate={{
-                  scale: sendRipple ? 0.9 : 1,
-                  opacity:
+              <span className="relative inline-flex items-center justify-center shrink-0">
+                {/* Expanding Tactile Send Ripple */}
+                <AnimatePresence>
+                  {sendRipple && !prefersReducedMotion && (
+                    <motion.span
+                      key="send-ripple"
+                      initial={{ scale: 0.8, opacity: 0.55 }}
+                      animate={{ scale: 1.75, opacity: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.34, ease: EDITORIAL_EASE }}
+                      className="pointer-events-none absolute inset-0 rounded-full border border-[var(--ac)]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </AnimatePresence>
+
+                <motion.span
+                  animate={{
+                    scale: sendRipple ? 0.9 : 1,
+                    opacity:
+                      (stage === 'composing' || stage === 'launching') && composerText.length > 0
+                        ? 1
+                        : 0.82,
+                  }}
+                  transition={LIQUID_SPRING}
+                  className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
                     (stage === 'composing' || stage === 'launching') && composerText.length > 0
-                      ? 1
-                      : 0.8,
-                }}
-                transition={LIQUID_SPRING}
-                className={`relative w-7.5 h-7.5 rounded-full flex items-center justify-center transition-colors ${
-                  (stage === 'composing' || stage === 'launching') && composerText.length > 0
-                    ? 'bg-[var(--tx)] text-[var(--bg)]'
-                    : 'bg-[var(--surf)] text-[var(--tx)] group-hover:bg-[var(--tx)] group-hover:text-[var(--bg)]'
-                }`}
-                aria-hidden="true"
-              >
-                <ArrowUp className="w-3.5 h-3.5" />
-              </motion.span>
-            </span>
-          </button>
+                      ? 'bg-[var(--tx)] text-[var(--bg)]'
+                      : 'bg-[var(--surf)] text-[var(--tx)] group-hover:bg-[var(--tx)] group-hover:text-[var(--bg)]'
+                  }`}
+                  aria-hidden="true"
+                >
+                  <ArrowUp className="w-4 h-4" />
+                </motion.span>
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     </motion.div>

@@ -132,6 +132,7 @@ const configuredAllowedOrigins = new Set(
 const ALLOWED_EXACT_HOSTNAMES = new Set(
   [
     'longclaw.vercel.app',
+    'longclawtr.pages.dev',
     process.env.VERCEL_URL,
     process.env.VERCEL_BRANCH_URL,
     process.env.VERCEL_PROJECT_PRODUCTION_URL,

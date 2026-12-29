@@ -145,6 +145,7 @@ export async function connectGitHubOAuth(): Promise<{
       const origin = event.origin || '';
       const allowedOrigin =
         origin === window.location.origin ||
+        origin === 'https://longclawtr.pages.dev' ||
         origin.endsWith('.run.app') ||
         origin.includes('localhost') ||
         origin.endsWith('.vercel.app');

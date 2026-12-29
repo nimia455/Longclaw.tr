@@ -273,247 +273,249 @@ export function LandingPage({
       >
         {lang === 'tr' ? 'İçeriğe geç' : 'Skip to content'}
       </a>
-      {/* Clean 3-Zone Top Navigation Bar */}
-      <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-[var(--bg)]/94 md:bg-[var(--bg)]/86 md:backdrop-blur-md border-b border-[var(--bd)]/80">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 h-15 flex items-center justify-between gap-4 sm:gap-8">
-          {/* Zone 1: Brand Wordmark */}
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              navigateToSection('top');
-            }}
-            className="group flex items-center gap-2.5 font-display font-medium text-[18px] tracking-[-0.015em] text-[var(--tx)] whitespace-nowrap shrink-0"
-          >
-            <LongclawLogo className="w-[22px] h-[22px] text-[var(--tx)]" />
-            <span>Longclaw</span>
-          </a>
+      {/* Floating Pill Top Navigation Bar */}
+      <header className="sticky top-0 z-40 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:pt-[calc(env(safe-area-inset-top)+1rem)] px-3 sm:px-6 pointer-events-none">
+        <div className="pointer-events-auto max-w-5xl mx-auto">
+          <div className="h-13 sm:h-14 pl-4 sm:pl-5 pr-2 sm:pr-2.5 rounded-full bg-[var(--bg)]/92 md:bg-[var(--bg)]/82 md:backdrop-blur-xl border border-[var(--bd)]/90 shadow-[0_14px_38px_-18px_rgba(0,0,0,0.16),0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-[0_18px_46px_-18px_rgba(0,0,0,0.82)] flex items-center justify-between gap-3 sm:gap-6">
+            {/* Zone 1: Brand Wordmark */}
+            <a
+              href="#top"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToSection('top');
+              }}
+              className="group flex items-center gap-2.5 font-display font-medium text-[17px] sm:text-[18px] tracking-[-0.015em] text-[var(--tx)] whitespace-nowrap shrink-0"
+            >
+              <LongclawLogo className="w-[21px] h-[21px] text-[var(--tx)]" />
+              <span>Longclaw</span>
+            </a>
 
-          {/* Zone 2: Clean Single-Line Nav Links */}
-          <nav className="hidden md:flex items-center gap-7 text-[13.5px] font-medium text-[var(--mut)]">
-            {navItems.map((item) => {
-              const isActive = activeNavKey === item.key;
-              return (
+            {/* Zone 2: Clean Single-Line Nav Links */}
+            <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-[13.5px] font-medium text-[var(--mut)]">
+              {navItems.map((item) => {
+                const isActive = activeNavKey === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={item.onClick}
+                    className={`relative py-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-200 ${
+                      isActive
+                        ? 'text-[var(--tx)] font-semibold'
+                        : 'hover:text-[var(--tx)]'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="landing-nav-underline"
+                        transition={LIQUID_MORPH}
+                        className="absolute inset-x-0 -bottom-0.5 h-[1.5px] rounded-full bg-[var(--tx)]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Zone 3: Click-to-open Preferences, Sign In, Primary Action */}
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              <div ref={prefsRef} className="relative">
                 <button
-                  key={item.key}
                   type="button"
-                  onClick={item.onClick}
-                  className={`relative py-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-200 ${
-                    isActive
-                      ? 'text-[var(--tx)] font-semibold'
-                      : 'hover:text-[var(--tx)]'
-                  }`}
+                  onClick={() => setPrefsOpen((prev) => !prev)}
+                  aria-expanded={prefsOpen}
+                  aria-label={lang === 'tr' ? 'Görünüm ve dil' : 'Appearance & language'}
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--mut)] hover:text-[var(--tx)] hover:bg-[var(--surf)] active:scale-[0.96] transition-all cursor-pointer shrink-0"
                 >
-                  <span>{item.label}</span>
-                  {isActive && (
-                    <motion.span
-                      layoutId="landing-nav-underline"
-                      transition={LIQUID_MORPH}
-                      className="absolute inset-x-0 -bottom-0.5 h-[1.5px] rounded-full bg-[var(--tx)]"
-                      aria-hidden="true"
-                    />
-                  )}
+                  <SlidersHorizontal className="w-4 h-4" />
                 </button>
-              );
-            })}
-          </nav>
 
-          {/* Zone 3: Click-to-open Preferences, Sign In, Primary Action */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div ref={prefsRef} className="relative">
+                <AnimatePresence>
+                  {prefsOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                      transition={{ duration: 0.14, ease: LIQUID_EASE }}
+                      className="surface-3d-elevated absolute right-0 top-full mt-3 w-48 rounded-2xl border border-[var(--bd)] bg-[var(--card)] py-1.5 z-50"
+                    >
+                      <div className="px-3.5 py-1.5 text-[11px] font-medium text-[var(--mut)]">
+                        {lang === 'tr' ? 'Dil' : 'Language'}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onChangeLang('en');
+                          setPrefsOpen(false);
+                        }}
+                        className="w-full px-3.5 py-1.5 text-xs flex items-center justify-between text-[var(--tx)] hover:bg-[var(--surf)] transition-colors cursor-pointer"
+                      >
+                        <span>English</span>
+                        {lang === 'en' && <Check className="w-3.5 h-3.5 text-[var(--editorial-accent)]" />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onChangeLang('tr');
+                          setPrefsOpen(false);
+                        }}
+                        className="w-full px-3.5 py-1.5 text-xs flex items-center justify-between text-[var(--tx)] hover:bg-[var(--surf)] transition-colors cursor-pointer"
+                      >
+                        <span>Türkçe</span>
+                        {lang === 'tr' && <Check className="w-3.5 h-3.5 text-[var(--editorial-accent)]" />}
+                      </button>
+                      <div className="my-1.5 border-t border-[var(--bd)]" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onToggleTheme();
+                          setPrefsOpen(false);
+                        }}
+                        className="w-full px-3.5 py-1.5 text-xs flex items-center justify-between text-[var(--tx)] hover:bg-[var(--surf)] transition-colors cursor-pointer"
+                      >
+                        <span>
+                          {theme === 'dark'
+                            ? lang === 'tr'
+                              ? 'Açık tema'
+                              : 'Light theme'
+                            : lang === 'tr'
+                              ? 'Koyu tema'
+                              : 'Dark theme'}
+                        </span>
+                        {theme === 'dark' ? (
+                          <Sun className="w-3.5 h-3.5 text-[var(--mut)]" />
+                        ) : (
+                          <Moon className="w-3.5 h-3.5 text-[var(--mut)]" />
+                        )}
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {!user && (
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('in')}
+                  className="hidden sm:inline-flex items-center px-3 py-1.5 text-sm font-medium text-[var(--mut)] hover:text-[var(--tx)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  {t.nav.signIn}
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => setPrefsOpen((prev) => !prev)}
-                aria-expanded={prefsOpen}
-                aria-label={lang === 'tr' ? 'Görünüm ve dil' : 'Appearance & language'}
-                className="w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center text-[var(--mut)] hover:text-[var(--tx)] hover:bg-[var(--surf)] active:scale-[0.96] transition-all cursor-pointer shrink-0"
+                onClick={() => onOpenAuth('up')}
+                className="group inline-flex items-center gap-1.5 h-9 sm:h-10 px-4 sm:px-5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs sm:text-[13px] font-medium hover:opacity-86 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap shrink-0"
               >
-                <SlidersHorizontal className="w-4 h-4" />
+                <span>
+                  {user
+                    ? lang === 'tr'
+                      ? 'Çalışma alanı'
+                      : 'Open workspace'
+                    : t.nav.start}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </button>
 
-              <AnimatePresence>
-                {prefsOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                    transition={{ duration: 0.14, ease: LIQUID_EASE }}
-                    className="surface-3d-elevated absolute right-0 top-full mt-2 w-48 rounded-xl border border-[var(--bd)] bg-[var(--card)] py-1.5 z-50"
-                  >
-                    <div className="px-3 py-1.5 text-[11px] font-medium text-[var(--mut)]">
-                      {lang === 'tr' ? 'Dil' : 'Language'}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onChangeLang('en');
-                        setPrefsOpen(false);
-                      }}
-                      className="w-full px-3 py-1.5 text-xs flex items-center justify-between text-[var(--tx)] hover:bg-[var(--surf)] transition-colors cursor-pointer"
-                    >
-                      <span>English</span>
-                      {lang === 'en' && <Check className="w-3.5 h-3.5 text-[var(--editorial-accent)]" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onChangeLang('tr');
-                        setPrefsOpen(false);
-                      }}
-                      className="w-full px-3 py-1.5 text-xs flex items-center justify-between text-[var(--tx)] hover:bg-[var(--surf)] transition-colors cursor-pointer"
-                    >
-                      <span>Türkçe</span>
-                      {lang === 'tr' && <Check className="w-3.5 h-3.5 text-[var(--editorial-accent)]" />}
-                    </button>
-                    <div className="my-1.5 border-t border-[var(--bd)]" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onToggleTheme();
-                        setPrefsOpen(false);
-                      }}
-                      className="w-full px-3 py-1.5 text-xs flex items-center justify-between text-[var(--tx)] hover:bg-[var(--surf)] transition-colors cursor-pointer"
-                    >
-                      <span>
-                        {theme === 'dark'
-                          ? lang === 'tr'
-                            ? 'Açık tema'
-                            : 'Light theme'
-                          : lang === 'tr'
-                            ? 'Koyu tema'
-                            : 'Dark theme'}
-                      </span>
-                      {theme === 'dark' ? (
-                        <Sun className="w-3.5 h-3.5 text-[var(--mut)]" />
-                      ) : (
-                        <Moon className="w-3.5 h-3.5 text-[var(--mut)]" />
-                      )}
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {/* Mobile Navigation Drawer Toggle */}
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen((prev) => !prev)}
+                aria-expanded={mobileNavOpen}
+                aria-label={mobileNavOpen ? t.common.close : lang === 'tr' ? 'Menüyü aç' : 'Open menu'}
+                className="md:hidden w-9 h-9 rounded-full flex items-center justify-center text-[var(--mut)] hover:text-[var(--tx)] hover:bg-[var(--surf)] active:scale-[0.96] transition-all cursor-pointer shrink-0"
+              >
+                {mobileNavOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
+              </button>
             </div>
-
-            {!user && (
-              <button
-                type="button"
-                onClick={() => onOpenAuth('in')}
-                className="hidden sm:inline-flex items-center px-3 py-1.5 text-sm font-medium text-[var(--mut)] hover:text-[var(--tx)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              >
-                {t.nav.signIn}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => onOpenAuth('up')}
-              className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs sm:text-[13px] font-medium hover:opacity-86 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <span>
-                {user
-                  ? lang === 'tr'
-                    ? 'Çalışma alanı'
-                    : 'Open workspace'
-                  : t.nav.start}
-              </span>
-              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-            </button>
-
-            {/* Mobile Navigation Drawer Toggle */}
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((prev) => !prev)}
-              aria-expanded={mobileNavOpen}
-              aria-label={mobileNavOpen ? t.common.close : lang === 'tr' ? 'Menüyü aç' : 'Open menu'}
-              className="md:hidden w-10 h-10 rounded-xl flex items-center justify-center text-[var(--mut)] hover:text-[var(--tx)] hover:bg-[var(--surf)] active:scale-[0.96] transition-all cursor-pointer shrink-0"
-            >
-              {mobileNavOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
-            </button>
           </div>
-        </div>
 
-        {/* Clean Mobile Navigation Sheet */}
-        <AnimatePresence initial={false}>
-          {mobileNavOpen && (
-            <motion.div
-              key="landing-mobile-nav"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2, ease: LIQUID_EASE }}
-              className="md:hidden overflow-hidden border-t border-[var(--bd)]/75 bg-[var(--bg)]"
-            >
-              <div className="px-4 py-4 space-y-1">
-                {navItems.map((item) => {
-                  const isActive = activeNavKey === item.key;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={item.onClick}
-                      className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-sm active:scale-[0.99] transition-all cursor-pointer ${
-                        isActive
-                          ? 'bg-[var(--surf)] text-[var(--tx)] font-semibold'
-                          : 'text-[var(--mut)] hover:text-[var(--tx)] hover:bg-[var(--surf)]/60 font-medium'
-                      }`}
-                    >
-                      <span>{item.label}</span>
-                      <ArrowRight className="w-3.5 h-3.5 opacity-55" />
-                    </button>
-                  );
-                })}
+          {/* Floating Rounded Mobile Navigation Sheet */}
+          <AnimatePresence initial={false}>
+            {mobileNavOpen && (
+              <motion.div
+                key="landing-mobile-nav"
+                initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.2, ease: LIQUID_EASE }}
+                className="md:hidden mt-2 overflow-hidden rounded-3xl border border-[var(--bd)]/90 bg-[var(--card)]/96 backdrop-blur-xl shadow-[var(--sh)]"
+              >
+                <div className="p-3 space-y-1">
+                  {navItems.map((item) => {
+                    const isActive = activeNavKey === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={item.onClick}
+                        className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm active:scale-[0.99] transition-all cursor-pointer ${
+                          isActive
+                            ? 'bg-[var(--surf)] text-[var(--tx)] font-semibold'
+                            : 'text-[var(--mut)] hover:text-[var(--tx)] hover:bg-[var(--surf)]/60 font-medium'
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        <ArrowRight className="w-3.5 h-3.5 opacity-55" />
+                      </button>
+                    );
+                  })}
 
-                <div className="pt-3 mt-2 border-t border-[var(--bd)]/75 flex items-center justify-between gap-3 px-2">
-                  <div
-                    role="group"
-                    aria-label={t.nav.chooseLanguage}
-                    className="inline-flex items-center gap-1.5 text-xs"
-                  >
+                  <div className="pt-3 mt-2 border-t border-[var(--bd)]/75 flex items-center justify-between gap-3 px-1.5">
+                    <div
+                      role="group"
+                      aria-label={t.nav.chooseLanguage}
+                      className="inline-flex items-center gap-1 text-xs"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onChangeLang('en')}
+                        aria-pressed={lang === 'en'}
+                        className={`min-h-[38px] px-3 py-1.5 rounded-full transition-colors cursor-pointer ${
+                          lang === 'en'
+                            ? 'bg-[var(--surf)] text-[var(--tx)] font-semibold'
+                            : 'text-[var(--mut)]'
+                        }`}
+                      >
+                        English
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChangeLang('tr')}
+                        aria-pressed={lang === 'tr'}
+                        className={`min-h-[38px] px-3 py-1.5 rounded-full transition-colors cursor-pointer ${
+                          lang === 'tr'
+                            ? 'bg-[var(--surf)] text-[var(--tx)] font-semibold'
+                            : 'text-[var(--mut)]'
+                        }`}
+                      >
+                        Türkçe
+                      </button>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() => onChangeLang('en')}
-                      aria-pressed={lang === 'en'}
-                      className={`min-h-[38px] px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
-                        lang === 'en'
-                          ? 'bg-[var(--surf)] text-[var(--tx)] font-semibold'
-                          : 'text-[var(--mut)]'
-                      }`}
+                      onClick={() => {
+                        setMobileNavOpen(false);
+                        onOpenAuth('in');
+                      }}
+                      className="min-h-[38px] px-4 py-1.5 rounded-full border border-[var(--bd)] bg-[var(--bg)] text-xs font-medium text-[var(--tx)] active:scale-[0.97] transition-all cursor-pointer whitespace-nowrap"
                     >
-                      English
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onChangeLang('tr')}
-                      aria-pressed={lang === 'tr'}
-                      className={`min-h-[38px] px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
-                        lang === 'tr'
-                          ? 'bg-[var(--surf)] text-[var(--tx)] font-semibold'
-                          : 'text-[var(--mut)]'
-                      }`}
-                    >
-                      Türkçe
+                      {user
+                        ? lang === 'tr'
+                          ? 'Çalışma alanı'
+                          : 'Open workspace'
+                        : t.nav.signIn}
                     </button>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileNavOpen(false);
-                      onOpenAuth('in');
-                    }}
-                    className="min-h-[38px] px-4 py-1.5 rounded-xl border border-[var(--bd)] bg-[var(--card)] text-xs font-medium text-[var(--tx)] active:scale-[0.97] transition-all cursor-pointer whitespace-nowrap"
-                  >
-                    {user
-                      ? lang === 'tr'
-                        ? 'Çalışma alanı'
-                        : 'Open workspace'
-                      : t.nav.signIn}
-                  </button>
                 </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </header>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -626,8 +628,8 @@ export function LandingPage({
                   </motion.div>
                 </div>
 
-                {/* Live Workspace Preview — Framed Cleanly Without Chrome Clutter */}
-                <div className="mt-16 sm:mt-20 max-w-[49rem] mx-auto">
+                {/* Live Workspace Preview — Full-Width Editorial Stage */}
+                <div className="mt-14 sm:mt-18 w-full">
                   <HeroChatShowcase
                     conversations={demoConversations}
                     badgeLabel={l.heroThinkingBadge}
