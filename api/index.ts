@@ -1,5 +1,4 @@
 import express, { NextFunction, Request, Response } from 'express';
-import dotenv from 'dotenv';
 import { FunctionDeclaration, GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import {
   buildTrainedChatSystemPrompt,
@@ -28,19 +27,16 @@ import {
   UsageMetadataLike,
   usageTracker,
 } from './usageTracker.ts';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { registerGitHubRoutes } from './githubRoutes.ts';
 import {
-  createAndroidProjectZip,
   getAndroidProjectSummary,
+  resolveStaticFrontendOrigin,
   sanitizeAndroidAppUrl,
   sanitizeAndroidPackageId,
 } from './androidPackager.ts';
 import {
-  buildWindowsOneClickExe,
-  createDesktopProjectZip,
   createWindowsQuickSetupScript,
+  fetchPrebuiltWindowsExe,
   getDesktopProjectSummary,
 } from './desktopPackager.ts';
 import {
@@ -64,12 +60,28 @@ import {
   transcribeWithGeminiTranscribe,
 } from './aiIntelligence.ts';
 
-if (!process.env.VERCEL) {
-  dotenv.config({ override: true });
+const app = express();
+let serverStartedAt = 0;
+
+function getServerUptimeSeconds(): number {
+  const now = Date.now();
+  if (!serverStartedAt) {
+    serverStartedAt = now;
+  }
+  return Math.max(0, Math.floor((now - serverStartedAt) / 1000));
 }
 
-const app = express();
-const serverStartedAt = Date.now();
+function isCloudflareWorkerRuntime(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.userAgent === 'string' &&
+    navigator.userAgent.includes('Cloudflare-Workers')
+  );
+}
+
+function isServerlessRuntime(): boolean {
+  return Boolean(process.env.VERCEL) || isCloudflareWorkerRuntime();
+}
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -122,37 +134,52 @@ function normalizeConfiguredOrigin(raw: string): string {
   }
 }
 
-const configuredAllowedOrigins = new Set(
-  (process.env.ALLOWED_ORIGINS || '')
-    .split(',')
-    .map(normalizeConfiguredOrigin)
-    .filter(Boolean)
-);
+const STATIC_ALLOWED_EXACT_HOSTNAMES = new Set([
+  'longclaw.vercel.app',
+  'longclawtr.pages.dev',
+]);
 
-const ALLOWED_EXACT_HOSTNAMES = new Set(
-  [
-    'longclaw.vercel.app',
-    'longclawtr.pages.dev',
+function getConfiguredAllowedOrigins(): Set<string> {
+  return new Set(
+    (process.env.ALLOWED_ORIGINS || '')
+      .split(',')
+      .map(normalizeConfiguredOrigin)
+      .filter(Boolean)
+  );
+}
+
+function getDynamicAllowedHostnames(): Set<string> {
+  const hosts = new Set(STATIC_ALLOWED_EXACT_HOSTNAMES);
+  const envHosts = [
     process.env.VERCEL_URL,
     process.env.VERCEL_BRANCH_URL,
     process.env.VERCEL_PROJECT_PRODUCTION_URL,
-  ]
-    .filter((h): h is string => typeof h === 'string' && h.trim().length > 0)
-    .map((h) => h.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase())
-);
+  ];
+  for (const h of envHosts) {
+    if (typeof h === 'string' && h.trim().length > 0) {
+      hosts.add(h.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase());
+    }
+  }
+  return hosts;
+}
 
 function isAllowedCorsOrigin(origin: string): boolean {
   const normalized = origin.trim().replace(/\/+$/, '');
   if (!normalized) return false;
-  if (configuredAllowedOrigins.has(normalized)) return true;
+  if (getConfiguredAllowedOrigins().has(normalized)) return true;
   try {
     const parsed = new URL(normalized);
     const hostname = parsed.hostname.toLowerCase();
-    if (parsed.protocol === 'https:' && ALLOWED_EXACT_HOSTNAMES.has(hostname)) {
-      return true;
-    }
-    if (parsed.protocol === 'https:' && hostname.endsWith('.github.io')) {
-      return true;
+    if (parsed.protocol === 'https:') {
+      if (getDynamicAllowedHostnames().has(hostname)) {
+        return true;
+      }
+      if (hostname.endsWith('.longclawtr.pages.dev')) {
+        return true;
+      }
+      if (hostname.endsWith('.github.io')) {
+        return true;
+      }
     }
     if (
       (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
@@ -181,7 +208,7 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Connector-Token');
     res.setHeader('Access-Control-Expose-Headers', 'Retry-After');
   }
   if (req.method === 'OPTIONS') {
@@ -1869,7 +1896,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
     status: 'ok',
     appName: 'Longclaw',
     version: '1.4.0',
-    uptimeSeconds: Math.floor((Date.now() - serverStartedAt) / 1000),
+    uptimeSeconds: getServerUptimeSeconds(),
   });
 });
 
@@ -1910,7 +1937,7 @@ app.get('/api/usage/stream', (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('X-Accel-Buffering', 'no');
-  if (!process.env.VERCEL) {
+  if (!isServerlessRuntime()) {
     res.setHeader('Connection', 'keep-alive');
   }
   res.flushHeaders?.();
@@ -1930,10 +1957,13 @@ app.get('/api/usage/stream', (req: Request, res: Response) => {
   const unsubscribe = usageTracker.subscribe(sendSnapshot);
   // Periodic 2s tick keeps live cooldown countdowns & 1-minute RPM windows accurate
   const ticker = setInterval(sendSnapshot, 2_000);
-  // On Vercel serverless (maxDuration 60s), close cleanly at 48s so EventSource reconnects without a 504
-  const maxStreamTimer = process.env.VERCEL
-    ? setTimeout(() => cleanup(), 48_000)
-    : null;
+  // On serverless runtimes (Cloudflare Workers / Vercel), close cleanly so EventSource reconnects gracefully
+  const maxStreamMs = isCloudflareWorkerRuntime()
+    ? 25_000
+    : process.env.VERCEL
+      ? 48_000
+      : 0;
+  const maxStreamTimer = maxStreamMs > 0 ? setTimeout(() => cleanup(), maxStreamMs) : null;
 
   const cleanup = () => {
     if (closed) return;
@@ -2726,7 +2756,7 @@ DESIGN & ENGINEERING EXCELLENCE:
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('X-Accel-Buffering', 'no');
-    if (!process.env.VERCEL) {
+    if (!isServerlessRuntime()) {
       res.setHeader('Connection', 'keep-alive');
     }
     res.flushHeaders?.();
@@ -3363,7 +3393,7 @@ DESIGN & ENGINEERING EXCELLENCE:
         try {
           const recoveryDeadlineMs = Math.max(
             requestDeadlineMs,
-            Date.now() + (process.env.VERCEL ? 10_000 : 18_000)
+            Date.now() + (isServerlessRuntime() ? 10_000 : 18_000)
           );
           const recoveryStream = await generateStreamWithFailover(
             {
@@ -5427,7 +5457,9 @@ app.post('/api/os-agent', osAgentRateLimit, async (req: Request, res: Response) 
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
-  res.setHeader('Connection', 'keep-alive');
+  if (!isServerlessRuntime()) {
+    res.setHeader('Connection', 'keep-alive');
+  }
   res.setHeader('X-Accel-Buffering', 'no');
   if (typeof res.flushHeaders === 'function') {
     res.flushHeaders();
@@ -5725,12 +5757,10 @@ YOUR DUAL ROLE:
 // GitHub Connector OAuth & REST API proxy routes
 registerGitHubRoutes(app, titleRateLimit);
 
-// Native Android Studio Project Info & Live Pre-Configured ZIP Packager
-const API_ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-app.get('/api/android/info', (_req: Request, res: Response) => {
+// Native Android Studio Project Info & Workers-Safe Download Endpoints
+app.get('/api/android/info', async (_req: Request, res: Response) => {
   try {
-    const summary = getAndroidProjectSummary(API_ROOT_DIR);
+    const summary = await getAndroidProjectSummary();
     res.setHeader('Cache-Control', 'no-cache');
     return res.status(200).json(summary);
   } catch (err) {
@@ -5740,32 +5770,27 @@ app.get('/api/android/info', (_req: Request, res: Response) => {
 });
 
 app.get('/api/android/download-project', (req: Request, res: Response) => {
-  try {
-    const host = req.get('host');
-    const proto = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
-    const defaultOrigin = host ? `${proto}://${host}` : 'https://longclaw.vercel.app';
-    const appUrl = sanitizeAndroidAppUrl(
-      typeof req.query.url === 'string' && req.query.url.trim() ? req.query.url : defaultOrigin
-    );
-    const packageId = sanitizeAndroidPackageId(
-      typeof req.query.packageId === 'string' ? req.query.packageId : undefined
-    );
-    const zipBuffer = createAndroidProjectZip(API_ROOT_DIR, { appUrl, packageId });
-    res.setHeader('Content-Type', 'application/zip');
-    res.setHeader('Content-Disposition', 'attachment; filename="longclaw-android-1.3.0.zip"');
-    res.setHeader('Content-Length', String(zipBuffer.length));
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).send(zipBuffer);
-  } catch (err) {
-    console.error('[Longclaw] /api/android/download-project failed:', sanitizeForLog(err));
-    return res.status(500).json({ error: 'Failed to package Android Studio project.' });
-  }
+  const packageId = sanitizeAndroidPackageId(
+    typeof req.query.packageId === 'string' ? req.query.packageId : undefined
+  );
+  const appUrl = sanitizeAndroidAppUrl(
+    typeof req.query.url === 'string' && req.query.url.trim()
+      ? req.query.url
+      : resolveStaticFrontendOrigin()
+  );
+  return res.status(501).json({
+    error: 'On-the-fly Android project ZIP packaging is not supported on Cloudflare Workers.',
+    code: 'FILESYSTEM_UNAVAILABLE',
+    packageId,
+    appUrl,
+    sourceUrl: 'https://github.com/nimia455/Longclaw.tr/tree/main/android-app',
+  });
 });
 
-// Native PC Desktop (Windows / macOS / Linux) Info, Project ZIP & Windows Quick Setup Launcher
-app.get('/api/desktop/info', (_req: Request, res: Response) => {
+// Native PC Desktop (Windows / macOS / Linux) Info, Static EXE Proxy & Windows Quick Setup Launcher
+app.get('/api/desktop/info', async (_req: Request, res: Response) => {
   try {
-    const summary = getDesktopProjectSummary(API_ROOT_DIR);
+    const summary = await getDesktopProjectSummary();
     res.setHeader('Cache-Control', 'no-cache');
     return res.status(200).json(summary);
   } catch (err) {
@@ -5775,34 +5800,29 @@ app.get('/api/desktop/info', (_req: Request, res: Response) => {
 });
 
 app.get('/api/desktop/download-project', (req: Request, res: Response) => {
-  try {
-    const host = req.get('host');
-    const proto = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
-    const defaultOrigin = host ? `${proto}://${host}` : 'https://longclaw.vercel.app';
-    const appUrl = sanitizeAndroidAppUrl(
-      typeof req.query.url === 'string' && req.query.url.trim() ? req.query.url : defaultOrigin
-    );
-    const zipBuffer = createDesktopProjectZip(API_ROOT_DIR, { appUrl });
-    res.setHeader('Content-Type', 'application/zip');
-    res.setHeader('Content-Disposition', 'attachment; filename="longclaw-pc-setup-1.3.0.zip"');
-    res.setHeader('Content-Length', String(zipBuffer.length));
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).send(zipBuffer);
-  } catch (err) {
-    console.error('[Longclaw] /api/desktop/download-project failed:', sanitizeForLog(err));
-    return res.status(500).json({ error: 'Failed to package PC desktop project.' });
-  }
+  const appUrl = sanitizeAndroidAppUrl(
+    typeof req.query.url === 'string' && req.query.url.trim()
+      ? req.query.url
+      : resolveStaticFrontendOrigin()
+  );
+  return res.status(501).json({
+    error: 'On-the-fly desktop project ZIP packaging is not supported on Cloudflare Workers.',
+    code: 'FILESYSTEM_UNAVAILABLE',
+    appUrl,
+    sourceUrl: 'https://github.com/nimia455/Longclaw.tr/tree/main/desktop',
+  });
 });
 
-app.get('/api/desktop/download-exe', (req: Request, res: Response) => {
+app.get('/api/desktop/download-exe', async (_req: Request, res: Response) => {
   try {
-    const host = req.get('host');
-    const proto = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
-    const defaultOrigin = host ? `${proto}://${host}` : 'https://longclaw.vercel.app';
-    const appUrl = sanitizeAndroidAppUrl(
-      typeof req.query.url === 'string' && req.query.url.trim() ? req.query.url : defaultOrigin
-    );
-    const exeBuf = buildWindowsOneClickExe(API_ROOT_DIR, appUrl);
+    const { buffer: exeBuf, sourceUrl } = await fetchPrebuiltWindowsExe();
+    if (!exeBuf) {
+      return res.status(501).json({
+        error: 'Prebuilt Windows installer is not currently available from the static frontend.',
+        code: 'STATIC_ASSET_UNAVAILABLE',
+        expectedUrl: sourceUrl,
+      });
+    }
     res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Content-Disposition', 'attachment; filename="Longclaw-Setup-1.3.0.exe"');
     res.setHeader('Content-Length', String(exeBuf.length));
@@ -5811,17 +5831,16 @@ app.get('/api/desktop/download-exe', (req: Request, res: Response) => {
     return res.status(200).send(exeBuf);
   } catch (err) {
     console.error('[Longclaw] /api/desktop/download-exe failed:', sanitizeForLog(err));
-    return res.status(500).json({ error: 'Failed to generate Windows .exe installer.' });
+    return res.status(500).json({ error: 'Failed to retrieve Windows .exe installer.' });
   }
 });
 
 app.get('/api/desktop/download-launcher', (req: Request, res: Response) => {
   try {
-    const host = req.get('host');
-    const proto = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
-    const defaultOrigin = host ? `${proto}://${host}` : 'https://longclaw.vercel.app';
     const appUrl = sanitizeAndroidAppUrl(
-      typeof req.query.url === 'string' && req.query.url.trim() ? req.query.url : defaultOrigin
+      typeof req.query.url === 'string' && req.query.url.trim()
+        ? req.query.url
+        : resolveStaticFrontendOrigin()
     );
     const script = createWindowsQuickSetupScript(appUrl);
     const buf = Buffer.from(script, 'utf8');
@@ -6493,7 +6512,9 @@ app.post('/api/deep-research', osAgentRateLimit, async (req: Request, res: Respo
   res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('X-Accel-Buffering', 'no');
-  res.setHeader('Connection', 'keep-alive');
+  if (!isServerlessRuntime()) {
+    res.setHeader('Connection', 'keep-alive');
+  }
   if (typeof (res as any).flushHeaders === 'function') {
     (res as any).flushHeaders();
   }
@@ -7193,7 +7214,9 @@ app.post('/api/agent/run', chatRateLimit, async (req: Request, res: Response) =>
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
-  res.setHeader('Connection', 'keep-alive');
+  if (!isServerlessRuntime()) {
+    res.setHeader('Connection', 'keep-alive');
+  }
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
 

@@ -257,7 +257,7 @@ function createEmptyStats(): InternalModelStats {
 }
 
 class ApiUsageTracker {
-  private utcDay: string = getUtcDayString();
+  private utcDay = '';
   private statsByModel = new Map<string, InternalModelStats>();
   private recentEvents: RecentApiEvent[] = [];
   private emitter = new EventEmitter();
