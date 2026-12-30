@@ -11,7 +11,7 @@ import {
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
 import { LongclawLogo } from './Icons';
 import { Language } from '../lib/i18n';
-import { EDITORIAL_EASE, LIQUID_EASE, LIQUID_MORPH, LIQUID_SPRING, LIQUID_TAP } from '../lib/motion';
+import { EDITORIAL_EASE, LIQUID_EASE, LIQUID_MORPH, LIQUID_SPRING } from '../lib/motion';
 
 interface DemoConversation {
   q: string;
@@ -26,11 +26,11 @@ interface HeroChatShowcaseProps {
   className?: string;
 }
 
-type Stage = 'composing' | 'launching' | 'thinking' | 'streaming' | 'done';
+type TypeStage = 'idle' | 'typing-q' | 'thinking' | 'typing-a' | 'done';
 
 /**
  * Miniature interactive stopwatch embedded inside Demo #2
- * so landing-page visitors can literally test live preview in place.
+ * so landing-page visitors can test live preview in place.
  */
 function MiniLiveTimer({ lang }: { lang: Language }) {
   const prefersReducedMotion = useReducedMotion();
@@ -51,7 +51,7 @@ function MiniLiveTimer({ lang }: { lang: Language }) {
   const tenths = Math.floor((elapsedMs % 1000) / 100);
 
   return (
-    <div className="mt-3.5 border-t border-[var(--bd)] pt-3 flex items-center justify-between gap-3">
+    <div className="mt-4 border-t border-[var(--bd)] pt-3.5 flex items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--mut)] tracking-tight shrink-0">
           <Code2 className="w-3.5 h-3.5 text-[var(--tx)]" />
@@ -146,7 +146,7 @@ export function HeroChatShowcase({
   badgeLabel,
   lang,
   onTryLongclaw,
-  className = 'mt-12 sm:mt-16 max-w-2xl mx-auto',
+  className = 'w-full',
 }: HeroChatShowcaseProps) {
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -154,11 +154,9 @@ export function HeroChatShowcase({
   const safeCount = Math.max(1, conversations.length);
 
   const [activeIdx, setActiveIdx] = useState(0);
-  const [stage, setStage] = useState<Stage>(prefersReducedMotion ? 'done' : 'composing');
-  const [composerText, setComposerText] = useState('');
-  const [sendRipple, setSendRipple] = useState(false);
-  const [sentQuestion, setSentQuestion] = useState('');
-  const [visibleWords, setVisibleWords] = useState<string[]>([]);
+  const [stage, setStage] = useState<TypeStage>(prefersReducedMotion ? 'done' : 'idle');
+  const [typedQ, setTypedQ] = useState('');
+  const [typedA, setTypedA] = useState('');
   const [isPaused, setIsPaused] = useState(false);
 
   const isPausedRef = useRef(isPaused || !isInView);
@@ -172,24 +170,21 @@ export function HeroChatShowcase({
       ? [
           {
             label: 'E-posta',
-            threadTitle: 'Sabah gelen kutusu',
-            threadSub: '3 özet · E-posta',
-            thinking: 'Son e-postalar özetleniyor…',
+            sidebarTitle: 'Günlük Notlar',
+            thinking: 'Son notlar derleniyor…',
             route: 'Clawing 1.3 Pro',
             Icon: Mail,
           },
           {
             label: 'Canlı kod',
-            threadTitle: 'Kronometre önizleme',
-            threadSub: 'Canlı bileşen · Kod',
+            sidebarTitle: 'Canlı Kronometre',
             thinking: 'Canlı önizleme oluşturuluyor…',
             route: 'UltraCode 1.1',
             Icon: Code2,
           },
           {
             label: '/takvim',
-            threadTitle: 'Ekip toplantısı',
-            threadSub: 'Yarın 10:00 · Takvim',
+            sidebarTitle: 'Ekip Takvimi',
             thinking: 'Takvim kaydı ekleniyor…',
             route: 'Clawing 1.3 Low',
             Icon: Calendar,
@@ -198,24 +193,21 @@ export function HeroChatShowcase({
       : [
           {
             label: 'Inbox',
-            threadTitle: 'Morning inbox brief',
-            threadSub: '3 threads · Mail',
-            thinking: 'Summarizing recent threads…',
+            sidebarTitle: 'Daily Notes',
+            thinking: 'Summarizing project notes…',
             route: 'Clawing 1.3 Pro',
             Icon: Mail,
           },
           {
             label: 'Live code',
-            threadTitle: 'Stopwatch component',
-            threadSub: 'Live preview · Code',
+            sidebarTitle: 'Live Timer',
             thinking: 'Building interactive preview…',
             route: 'UltraCode 1.1',
             Icon: Code2,
           },
           {
             label: '/calendar',
-            threadTitle: 'Team sync invite',
-            threadSub: 'Tomorrow 10:00 · Calendar',
+            sidebarTitle: 'Team Calendar',
             thinking: 'Scheduling on Calendar…',
             route: 'Clawing 1.3 Low',
             Icon: Calendar,
@@ -223,6 +215,7 @@ export function HeroChatShowcase({
         ];
 
   const activeMeta = scenarios[currentIdx % scenarios.length];
+  const skeletonWidths = ['w-full', 'w-[78%]', 'w-[60%]'];
 
   useEffect(() => {
     let cancelled = false;
@@ -231,13 +224,9 @@ export function HeroChatShowcase({
         window.setTimeout(resolve, ms);
       });
 
-    const answerTokens = currentConv.a.split(/\s+/).filter(Boolean);
-
     if (prefersReducedMotion) {
-      setComposerText('');
-      setSendRipple(false);
-      setSentQuestion(currentConv.q);
-      setVisibleWords(answerTokens);
+      setTypedQ(currentConv.q);
+      setTypedA(currentConv.a);
       setStage('done');
       return;
     }
@@ -247,60 +236,43 @@ export function HeroChatShowcase({
     }
 
     const runSequence = async () => {
-      // Reset smoothly for the selected scenario
-      setStage('composing');
-      setComposerText('');
-      setSendRipple(false);
-      setSentQuestion('');
-      setVisibleWords([]);
-
-      // Stage 1: Brisk, organic phrase typing inside the composer
-      await sleep(160);
+      // Stage 0: Classic minimalist blinking vertical cursor on clean canvas
+      setStage('idle');
+      setTypedQ('');
+      setTypedA('');
+      await sleep(420);
       if (cancelled) return;
 
-      const promptWords = currentConv.q.split(/(\s+)/);
-      let draft = '';
-      for (let i = 0; i < promptWords.length; i++) {
+      // Stage 1: Crisp character-by-character typewriter for the user's question
+      setStage('typing-q');
+      for (let i = 1; i <= currentConv.q.length; i++) {
         if (cancelled) return;
-        draft += promptWords[i];
-        setComposerText(draft);
-        if (promptWords[i].trim()) {
-          await sleep(78);
-        }
+        setTypedQ(currentConv.q.slice(0, i));
+        const ch = currentConv.q[i - 1];
+        await sleep(ch === ' ' ? 20 : 30);
       }
 
-      // Stage 2: Tactile send pulse & smooth message launch into feed
-      await sleep(180);
+      // Stage 2: Brief calm thinking pause
+      await sleep(320);
       if (cancelled) return;
-      setStage('launching');
-      setSendRipple(true);
-      await sleep(180);
-      if (cancelled) return;
-
-      setSendRipple(false);
-      setComposerText('');
-      setSentQuestion(currentConv.q);
       setStage('thinking');
-
-      // Stage 3: Calm architectural thinking sweep
-      await sleep(780);
+      await sleep(680);
       if (cancelled) return;
 
-      // Stage 4: Fluid phrase-by-phrase fade-glide stream (zero choppy character jitter)
-      setStage('streaming');
-      for (let i = 0; i < answerTokens.length; i++) {
+      // Stage 3: Smooth character-by-character typewriter for Longclaw's reply
+      setStage('typing-a');
+      for (let i = 1; i <= currentConv.a.length; i++) {
         if (cancelled) return;
-        const word = answerTokens[i];
-        setVisibleWords((prev) => [...prev, word]);
-        const endsSentence = /[.!?…]$/.test(word);
-        const endsPause = /[,;:—–]$/.test(word);
-        await sleep(endsSentence ? 95 : endsPause ? 64 : 42);
+        setTypedA(currentConv.a.slice(0, i));
+        const ch = currentConv.a[i - 1];
+        const delay = /[.!?…]/.test(ch) ? 72 : /[,;:]/.test(ch) ? 42 : 17;
+        await sleep(delay);
       }
 
       if (cancelled) return;
       setStage('done');
 
-      // Stage 5: Calm dwell (pauses automatically while hovered)
+      // Stage 4: Calm dwell (pauses automatically while hovered so visitors can interact)
       let waited = 0;
       const targetDwell = 4800;
       while (waited < targetDwell) {
@@ -323,19 +295,13 @@ export function HeroChatShowcase({
     };
   }, [currentIdx, lang, prefersReducedMotion, isInView, currentConv.q, currentConv.a, safeCount]);
 
-  // Format slash command prefix cleanly inside bubbles & composer (zero-pill typography)
-  const renderPromptText = (text: string, inDarkBubble = false) => {
+  // Format slash command prefix cleanly (zero-pill typography)
+  const renderPromptText = (text: string) => {
     const match = text.match(/^(\/[a-zA-ZçğıöşüÇĞİÖŞÜ0-9_-]+)(.*)$/);
     if (!match) return text;
     return (
       <>
-        <span
-          className={`font-semibold underline underline-offset-4 ${
-            inDarkBubble
-              ? 'decoration-current/60'
-              : 'text-[var(--editorial-accent)] decoration-[var(--editorial-accent)]/45'
-          }`}
-        >
+        <span className="font-semibold underline underline-offset-4 decoration-[var(--tx)]/45">
           {match[1]}
         </span>
         <span>{match[2]}</span>
@@ -343,32 +309,37 @@ export function HeroChatShowcase({
     );
   };
 
+  const caretEl = (
+    <span
+      className="inline-block w-[1.5px] h-[1.08em] bg-[var(--tx)] align-[-0.16em] ml-[1px] animate-[blink_0.95s_steps(1)_infinite]"
+      aria-hidden="true"
+    />
+  );
+
   return (
     <motion.div
       ref={containerRef}
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 24, scale: 0.985 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 22, scale: 0.985 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.6, delay: 0.18, ease: EDITORIAL_EASE }}
+      transition={{ duration: 0.58, delay: 0.16, ease: EDITORIAL_EASE }}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className={`${className} text-left rounded-[26px] bg-[var(--card)] border border-[var(--bd)]/90 shadow-[0_28px_72px_-32px_rgba(0,0,0,0.14),0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-[0_32px_84px_-28px_rgba(0,0,0,0.78)] overflow-hidden`}
+      className={`${className} text-left rounded-[20px] bg-[var(--card)] border border-[var(--tx)]/70 dark:border-[var(--bd)] shadow-[0_6px_0_0_rgba(0,0,0,0.08),0_24px_56px_-26px_rgba(0,0,0,0.16)] dark:shadow-[0_6px_0_0_rgba(255,255,255,0.05),0_28px_68px_-24px_rgba(0,0,0,0.82)] overflow-hidden`}
     >
-      {/* Top Window Chrome: Brand Identity + Quiet Route + Flat Underlined Scenario Switcher */}
-      <div className="px-5 sm:px-7 h-12 border-b border-[var(--bd)] flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <LongclawLogo className="w-[18px] h-[18px] text-[var(--tx)] shrink-0" />
-          <span className="truncate text-xs sm:text-[13.5px] font-semibold tracking-tight text-[var(--tx)]">
+      {/* Classic Minimalist Window Bar: Monochrome Dots + Longclaw + Interactive Scenario Tabs */}
+      <div className="px-4 sm:px-5 h-11 border-b border-[var(--bd)] bg-[var(--card)] flex items-center justify-between gap-3 select-none">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--mut)]/28" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--mut)]/28" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--mut)]/28" />
+          </div>
+          <span className="text-[12px] sm:text-[12.5px] font-medium text-[var(--mut)] tracking-tight truncate">
             {badgeLabel}
-          </span>
-          <span className="hidden md:inline text-xs text-[var(--mut)]/55" aria-hidden="true">
-            ·
-          </span>
-          <span className="hidden md:inline text-xs text-[var(--mut)] truncate">
-            {activeMeta.route}
           </span>
         </div>
 
-        <div className="flex items-center gap-3 sm:gap-5 h-full shrink-0">
+        <div className="flex items-center gap-2 sm:gap-4 h-full shrink-0">
           {conversations.map((_, idx) => {
             const meta = scenarios[idx % scenarios.length];
             const Icon = meta.Icon;
@@ -380,19 +351,19 @@ export function HeroChatShowcase({
                 title={meta.label}
                 aria-label={meta.label}
                 onClick={() => setActiveIdx(idx)}
-                className={`relative h-full inline-flex items-center gap-1.5 px-1.5 sm:px-0 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`relative h-full inline-flex items-center gap-1.5 px-1.5 sm:px-0 text-[11.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? 'text-[var(--tx)] font-semibold'
                     : 'text-[var(--mut)] hover:text-[var(--tx)]'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <Icon className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
                 <span className="hidden sm:inline">{meta.label}</span>
                 {active && (
                   <motion.span
                     layoutId="hero-chat-scenario-pill"
                     transition={LIQUID_MORPH}
-                    className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--editorial-accent)]"
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--tx)]"
                     aria-hidden="true"
                   />
                 )}
@@ -402,336 +373,184 @@ export function HeroChatShowcase({
         </div>
       </div>
 
-      {/* Widescreen Workspace Body: Subtle Desktop Thread Rail + Spacious Main Conversation Stage */}
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        {/* Minimalist Desktop Thread Rail */}
+      {/* Classic 2-Column Window Interior */}
+      <div className="flex min-h-[320px] sm:min-h-[360px]">
+        {/* Left Classic Monochrome Sidebar */}
         <aside
-          aria-label={lang === 'tr' ? 'Örnek sohbetler' : 'Sample conversations'}
-          className="hidden lg:flex lg:col-span-3 flex-col justify-between border-r border-[var(--bd)]/80 bg-[var(--surf)]/35 p-4"
+          aria-label={lang === 'tr' ? 'Örnek sohbetler' : 'Sample chats'}
+          className="hidden md:flex md:w-[214px] shrink-0 flex-col gap-2.5 p-3.5 bg-[var(--surf)] border-r border-[var(--bd)]"
         >
-          <div className="space-y-2">
-            <p className="px-2.5 pt-0.5 pb-1 text-[11.5px] font-medium text-[var(--mut)]">
-              {lang === 'tr' ? 'Çalışma alanı' : 'Workspace'}
-            </p>
-            <div className="space-y-1">
-              {conversations.map((_, idx) => {
-                const meta = scenarios[idx % scenarios.length];
-                const Icon = meta.Icon;
-                const active = currentIdx === idx;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setActiveIdx(idx)}
-                    className={`w-full text-left px-3 py-2.5 rounded-xl transition-colors cursor-pointer flex items-start gap-2.5 ${
-                      active
-                        ? 'bg-[var(--card)] border border-[var(--bd)]/90 text-[var(--tx)]'
-                        : 'border border-transparent text-[var(--mut)] hover:text-[var(--tx)] hover:bg-[var(--card)]/60'
-                    }`}
-                  >
-                    <Icon
-                      className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
-                        active ? 'text-[var(--tx)]' : 'text-[var(--mut)]'
-                      }`}
-                    />
-                    <div className="min-w-0">
-                      <p
-                        className={`text-[12.5px] truncate leading-snug ${
-                          active ? 'font-semibold text-[var(--tx)]' : 'font-medium'
-                        }`}
-                      >
-                        {meta.threadTitle}
-                      </p>
-                      <p className="text-[11px] text-[var(--mut)] truncate mt-0.5">
-                        {meta.threadSub}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onTryLongclaw}
-            className="mt-6 w-full px-3 py-2 rounded-xl border border-[var(--bd)]/80 bg-[var(--bg)]/70 hover:border-[var(--tx)]/30 text-left text-[11.5px] font-medium text-[var(--mut)] hover:text-[var(--tx)] transition-colors cursor-pointer flex items-center justify-between gap-2"
-          >
-            <span className="truncate">
-              {lang === 'tr' ? 'Yeni sohbet başlat' : 'Start a new chat'}
-            </span>
-            <ArrowUp className="w-3 h-3 rotate-45 shrink-0" />
-          </button>
+          {conversations.map((_, idx) => {
+            const meta = scenarios[idx % scenarios.length];
+            const active = currentIdx === idx;
+            if (active) {
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveIdx(idx)}
+                  className="w-full text-left px-3.5 py-2 rounded-lg bg-[var(--tx)] text-[var(--bg)] text-[12.5px] font-medium truncate cursor-pointer transition-opacity hover:opacity-92"
+                >
+                  {meta.sidebarTitle}
+                </button>
+              );
+            }
+            const widthClass = skeletonWidths[idx % skeletonWidths.length];
+            return (
+              <button
+                key={idx}
+                type="button"
+                title={meta.sidebarTitle}
+                aria-label={meta.sidebarTitle}
+                onClick={() => setActiveIdx(idx)}
+                className={`${widthClass} h-7 rounded-lg bg-[var(--bd)]/55 hover:bg-[var(--bd)]/90 transition-colors cursor-pointer`}
+              />
+            );
+          })}
+          {/* Extra quiet skeleton line for the signature minimalist balance */}
+          <div className="w-[54%] h-7 rounded-lg bg-[var(--bd)]/40" aria-hidden="true" />
         </aside>
 
-        {/* Spacious Main Conversation Stage */}
-        <div className="lg:col-span-9 px-5 sm:px-8 lg:px-10 pt-6 pb-5 min-h-[268px] sm:min-h-[296px] flex flex-col justify-between gap-5">
+        {/* Right Interactive Chat Stage with Classic Typewriter Animation */}
+        <div className="flex-1 min-w-0 bg-[var(--card)] px-5 sm:px-7 pt-6 pb-4 flex flex-col justify-between gap-5">
           <div className="space-y-5">
-            {/* User Sent Message Bubble — tactile spring lift from bottom composer */}
-            <div className="min-h-[46px] flex justify-end items-start">
-              <AnimatePresence mode="wait">
-                {sentQuestion && (
-                  <motion.div
-                    key={`${lang}-q-${currentIdx}`}
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 28, scale: 0.94 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10, scale: 0.97 }}
-                    transition={LIQUID_SPRING}
-                    className="bubble-3d-user inline-block max-w-[88%] sm:max-w-[78%] px-4.5 py-2.5 rounded-[20px] rounded-br-[6px] text-[14px] sm:text-[15px] font-medium leading-snug origin-bottom-right"
-                  >
-                    {renderPromptText(sentQuestion, true)}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+            {/* Top-left Typewriter User Prompt */}
+            <div className="text-[15px] sm:text-[16px] font-medium leading-[1.6] text-[var(--tx)] min-h-[1.6em]">
+              {renderPromptText(typedQ)}
+              {(stage === 'idle' || stage === 'typing-q') && caretEl}
             </div>
 
-            {/* Longclaw Assistant Reply Row */}
+            {/* Longclaw Reply Area */}
             <AnimatePresence mode="wait">
-              {stage !== 'composing' && stage !== 'launching' && (
+              {stage !== 'idle' && stage !== 'typing-q' && (
                 <motion.div
-                  key={`${lang}-a-${currentIdx}`}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                  key={`${lang}-reply-${currentIdx}`}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-                  transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
-                  className="flex items-start gap-3.5"
+                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
+                  transition={{ duration: 0.24, ease: EDITORIAL_EASE }}
+                  className="pt-4 border-t border-[var(--bd)]/65 flex items-start gap-3"
                 >
-                  <div className="relative w-7.5 h-7.5 flex items-center justify-center shrink-0 mt-0.5">
-                    <div className="w-7.5 h-7.5 rounded-lg bg-[var(--surf)] flex items-center justify-center">
-                      <LongclawLogo className="w-[15px] h-[15px] text-[var(--tx)]" />
-                    </div>
-                    <AnimatePresence>
-                      {stage === 'thinking' && !prefersReducedMotion && (
-                        <motion.svg
-                          key="avatar-orbit"
-                          viewBox="0 0 36 36"
-                          initial={{ opacity: 0, scale: 0.88 }}
-                          animate={{ opacity: 1, scale: 1, rotate: 360 }}
-                          exit={{ opacity: 0, scale: 0.92 }}
-                          transition={{
-                            opacity: { duration: 0.2 },
-                            scale: { duration: 0.25, ease: LIQUID_EASE },
-                            rotate: { duration: 1.4, repeat: Infinity, ease: 'linear' },
-                          }}
-                          className="pointer-events-none absolute inset-0 w-full h-full"
-                          aria-hidden="true"
-                        >
-                          <circle
-                            cx="18"
-                            cy="18"
-                            r="16.5"
-                            fill="none"
-                            stroke="var(--editorial-accent)"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeDasharray="24 80"
-                          />
-                        </motion.svg>
-                      )}
-                    </AnimatePresence>
+                  <div className="w-7 h-7 rounded-lg bg-[var(--surf)] flex items-center justify-center shrink-0 mt-0.5">
+                    <LongclawLogo className="w-[15px] h-[15px] text-[var(--tx)]" />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <AnimatePresence mode="wait">
-                      {stage === 'thinking' ? (
-                        <motion.div
-                          key="thinking-state"
-                          initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
-                          transition={{ duration: 0.2, ease: LIQUID_EASE }}
-                          className="py-1 space-y-2.5"
-                        >
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mut)]">
-                            <span className="font-medium text-[var(--tx)]/85">
-                              {activeMeta.thinking}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span>{activeMeta.route}</span>
-                          </div>
-                          {/* Crisp Scanning Shimmer Lines (zero blur) */}
-                          <div className="space-y-1.5 max-w-md" aria-hidden="true">
-                            {[0, 1].map((lineIdx) => (
-                              <div
-                                key={lineIdx}
-                                className={`h-1.5 rounded-full bg-[var(--surf)] overflow-hidden ${
-                                  lineIdx === 0 ? 'w-full' : 'w-2/3'
-                                }`}
-                              >
-                                <motion.div
-                                  animate={
-                                    prefersReducedMotion
-                                      ? undefined
-                                      : { x: ['-100%', '220%'] }
-                                  }
-                                  transition={{
-                                    duration: 1.15,
-                                    repeat: Infinity,
-                                    delay: lineIdx * 0.16,
-                                    ease: 'easeInOut',
-                                  }}
-                                  className="h-full w-1/2 rounded-full bg-[var(--editorial-accent)]/50"
-                                />
-                              </div>
-                            ))}
-                          </div>
-                        </motion.div>
-                      ) : (
-                        <motion.div
-                          key="reply-state"
-                          initial={prefersReducedMotion ? false : { opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{ duration: 0.2 }}
-                        >
-                          {/* Smooth Word-Glide Stream with comfortable reading measure */}
-                          <p className="text-[14.5px] sm:text-[15.5px] leading-[1.72] text-[var(--tx)]/92 max-w-[66ch]">
-                            {visibleWords.map((word, idx) => (
-                              <motion.span
-                                key={`${currentIdx}-${idx}`}
-                                initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
-                                className="inline-block mr-[0.28em]"
-                              >
-                                {word}
-                              </motion.span>
-                            ))}
-                            {stage === 'streaming' && (
-                              <span
-                                className="inline-block w-[2px] h-[0.95em] rounded-full bg-[var(--ac)] align-[-0.14em] animate-[blink_0.85s_steps(1)_infinite]"
-                                aria-hidden="true"
-                              />
-                            )}
-                          </p>
+                    {stage === 'thinking' ? (
+                      <div className="py-1.5 flex items-center gap-2.5 text-xs text-[var(--mut)]">
+                        <span className="inline-flex items-center gap-1" aria-hidden="true">
+                          {[0, 1, 2].map((dot) => (
+                            <motion.span
+                              key={dot}
+                              animate={prefersReducedMotion ? undefined : { opacity: [0.25, 0.95, 0.25] }}
+                              transition={{
+                                duration: 0.9,
+                                repeat: Infinity,
+                                delay: dot * 0.16,
+                                ease: 'easeInOut',
+                              }}
+                              className="w-1.5 h-1.5 rounded-full bg-[var(--tx)]"
+                            />
+                          ))}
+                        </span>
+                        <span className="font-medium text-[var(--tx)]/80">{activeMeta.thinking}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{activeMeta.route}</span>
+                      </div>
+                    ) : (
+                      <div>
+                        {/* Classic Character-by-Character Typewriter Reply */}
+                        <p className="text-[14.5px] sm:text-[15px] leading-[1.72] text-[var(--tx)]/88">
+                          {typedA}
+                          {stage === 'typing-a' && caretEl}
+                        </p>
 
-                          {/* Contextual Micro-Artifact after reply finishes streaming */}
-                          <AnimatePresence>
-                            {stage === 'done' && (
-                              <motion.div
-                                key={`artifact-${currentIdx}`}
-                                initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                exit={prefersReducedMotion ? undefined : { opacity: 0, y: 4 }}
-                                transition={LIQUID_SPRING}
-                              >
-                                {currentIdx === 0 && (
-                                  <div className="mt-4 pt-3.5 border-t border-[var(--bd)]/75 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[var(--tx)]/88">
-                                    {(lang === 'tr'
-                                      ? ['Perşembe 14:00', 'Bütçe onaylı', 'Metin onayı bekleniyor']
-                                      : ['Thu 14:00 review', 'Budget approved', 'Copy sign-off']
-                                    ).map((item, idx) => (
-                                      <motion.span
-                                        key={item}
-                                        initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{
-                                          duration: 0.24,
-                                          delay: idx * 0.07,
-                                          ease: EDITORIAL_EASE,
-                                        }}
-                                        className="inline-flex items-center gap-1.5 font-medium"
-                                      >
-                                        <AnimatedMiniTick delay={idx * 0.07 + 0.05} />
-                                        <span>{item}</span>
-                                      </motion.span>
-                                    ))}
-                                  </div>
-                                )}
+                        {/* Interactive Contextual Micro-Artifact once typing completes */}
+                        <AnimatePresence>
+                          {stage === 'done' && (
+                            <motion.div
+                              key={`artifact-${currentIdx}`}
+                              initial={prefersReducedMotion ? false : { opacity: 0, y: 10, scale: 0.985 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={prefersReducedMotion ? undefined : { opacity: 0, y: 4 }}
+                              transition={LIQUID_SPRING}
+                            >
+                              {currentIdx === 0 && (
+                                <div className="mt-4 pt-3.5 border-t border-[var(--bd)]/75 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--tx)]/88">
+                                  {(lang === 'tr'
+                                    ? ['Perşembe 14:00', 'Bütçe onaylı', 'Metin onayı bekleniyor']
+                                    : ['Thu 14:00 review', 'Budget approved', 'Copy sign-off']
+                                  ).map((item, idx) => (
+                                    <motion.span
+                                      key={item}
+                                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      transition={{
+                                        duration: 0.24,
+                                        delay: idx * 0.07,
+                                        ease: EDITORIAL_EASE,
+                                      }}
+                                      className="inline-flex items-center gap-1.5 font-medium"
+                                    >
+                                      <AnimatedMiniTick delay={idx * 0.07 + 0.05} />
+                                      <span>{item}</span>
+                                    </motion.span>
+                                  ))}
+                                </div>
+                              )}
 
-                                {currentIdx === 1 && <MiniLiveTimer lang={lang} />}
+                              {currentIdx === 1 && <MiniLiveTimer lang={lang} />}
 
-                                {currentIdx === 2 && (
-                                  <div className="mt-4 pt-3.5 border-t border-[var(--bd)] flex items-center justify-between gap-4">
-                                    <div className="flex items-center gap-3 min-w-0">
-                                      <Calendar className="w-4 h-4 text-[var(--tx)] shrink-0" />
-                                      <div className="min-w-0">
-                                        <p className="text-xs sm:text-[13px] font-semibold text-[var(--tx)] truncate">
-                                          {lang === 'tr' ? 'Ekip Toplantısı' : 'Team Call'}
-                                        </p>
-                                        <p className="text-[11.5px] text-[var(--mut)] tabular-nums">
-                                          {lang === 'tr'
-                                            ? 'Yarın · 10:00 – 11:00'
-                                            : 'Tomorrow · 10:00 – 11:00'}
-                                        </p>
-                                      </div>
+                              {currentIdx === 2 && (
+                                <div className="mt-4 pt-3.5 border-t border-[var(--bd)] flex items-center justify-between gap-3">
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <Calendar className="w-4 h-4 text-[var(--tx)] shrink-0" />
+                                    <div className="min-w-0">
+                                      <p className="text-xs font-semibold text-[var(--tx)] truncate">
+                                        {lang === 'tr' ? 'Ekip Toplantısı' : 'Team Call'}
+                                      </p>
+                                      <p className="text-[11.5px] text-[var(--mut)] tabular-nums">
+                                        {lang === 'tr'
+                                          ? 'Yarın · 10:00 – 11:00'
+                                          : 'Tomorrow · 10:00 – 11:00'}
+                                      </p>
                                     </div>
-                                    <span className="inline-flex items-center gap-1.5 text-[var(--tx)] text-xs font-medium shrink-0">
-                                      <AnimatedMiniTick delay={0.08} />
-                                      <span>{lang === 'tr' ? 'Onaylandı' : 'Approved'}</span>
-                                    </span>
                                   </div>
-                                )}
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                                  <span className="inline-flex items-center gap-1.5 text-[var(--tx)] text-xs font-medium shrink-0">
+                                    <AnimatedMiniTick delay={0.08} />
+                                    <span>{lang === 'tr' ? 'Onaylandı' : 'Approved'}</span>
+                                  </span>
+                                </div>
+                              )}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    )}
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Wide Bottom Tactile Composer Strip */}
+          {/* Interactive Bottom Composer Strip */}
           <div className="pt-2">
             <button
               type="button"
               onClick={onTryLongclaw}
-              className="w-full flex items-center justify-between gap-4 pl-5 pr-2.5 py-3 rounded-2xl bg-[var(--bg)]/90 border border-[var(--bd)]/90 hover:border-[var(--tx)]/30 transition-colors text-left cursor-pointer group"
+              className="w-full flex items-center justify-between gap-3 pl-4 pr-2 py-2.5 rounded-2xl bg-[var(--bg)]/85 border border-[var(--bd)]/85 hover:border-[var(--tx)]/30 transition-colors text-left cursor-pointer group"
             >
-              <span className="text-xs sm:text-[14px] truncate min-w-0 flex-1">
-                {stage === 'composing' || stage === 'launching' ? (
-                  <span className="text-[var(--tx)] font-medium">
-                    {renderPromptText(composerText)}
-                    <span
-                      className="inline-block w-[1.5px] h-[0.95em] ml-0.5 bg-[var(--tx)] align-[-0.14em] animate-[blink_0.85s_steps(1)_infinite]"
-                      aria-hidden="true"
-                    />
-                  </span>
-                ) : (
-                  <span className="text-[var(--mut)] group-hover:text-[var(--tx)]/80 transition-colors">
-                    {lang === 'tr'
-                      ? 'Longclaw’a bir şey sor veya / komutunu dene…'
-                      : 'Ask Longclaw anything or try a / command…'}
-                  </span>
-                )}
+              <span className="text-xs sm:text-[13.5px] truncate min-w-0 flex-1 text-[var(--mut)] group-hover:text-[var(--tx)]/85 transition-colors">
+                {lang === 'tr'
+                  ? 'Longclaw’a bir şey sor veya / komutunu dene…'
+                  : 'Ask Longclaw anything or try a / command…'}
               </span>
 
-              <span className="relative inline-flex items-center justify-center shrink-0">
-                {/* Expanding Tactile Send Ripple */}
-                <AnimatePresence>
-                  {sendRipple && !prefersReducedMotion && (
-                    <motion.span
-                      key="send-ripple"
-                      initial={{ scale: 0.8, opacity: 0.55 }}
-                      animate={{ scale: 1.75, opacity: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.34, ease: EDITORIAL_EASE }}
-                      className="pointer-events-none absolute inset-0 rounded-full border border-[var(--ac)]"
-                      aria-hidden="true"
-                    />
-                  )}
-                </AnimatePresence>
-
-                <motion.span
-                  animate={{
-                    scale: sendRipple ? 0.9 : 1,
-                    opacity:
-                      (stage === 'composing' || stage === 'launching') && composerText.length > 0
-                        ? 1
-                        : 0.82,
-                  }}
-                  transition={LIQUID_SPRING}
-                  className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
-                    (stage === 'composing' || stage === 'launching') && composerText.length > 0
-                      ? 'bg-[var(--tx)] text-[var(--bg)]'
-                      : 'bg-[var(--surf)] text-[var(--tx)] group-hover:bg-[var(--tx)] group-hover:text-[var(--bg)]'
-                  }`}
-                  aria-hidden="true"
-                >
-                  <ArrowUp className="w-4 h-4" />
-                </motion.span>
+              <span
+                className="w-7.5 h-7.5 rounded-full bg-[var(--surf)] text-[var(--tx)] group-hover:bg-[var(--tx)] group-hover:text-[var(--bg)] flex items-center justify-center transition-colors shrink-0"
+                aria-hidden="true"
+              >
+                <ArrowUp className="w-3.5 h-3.5" />
               </span>
             </button>
           </div>

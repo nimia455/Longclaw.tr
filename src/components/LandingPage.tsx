@@ -628,8 +628,8 @@ export function LandingPage({
                   </motion.div>
                 </div>
 
-                {/* Live Workspace Preview — Full-Width Editorial Stage */}
-                <div className="mt-14 sm:mt-18 w-full">
+                {/* Live Workspace Preview — Classic Window with Interactive Chat */}
+                <div className="mt-16 sm:mt-20 max-w-[54rem] mx-auto">
                   <HeroChatShowcase
                     conversations={demoConversations}
                     badgeLabel={l.heroThinkingBadge}
