@@ -41,13 +41,6 @@ import { AndroidLaunchIntent, parseAndroidLaunchIntent } from './hooks/usePWAIns
 import { Language, TRANSLATIONS, getInitialLanguage } from './lib/i18n';
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const authFlowPendingRef = useRef(false);
-  const handleAuthFlowPendingChange = useCallback((pending: boolean) => {
-    authFlowPendingRef.current = pending;
-  }, []);
-
   const parseRouteFromPath = (pathname: string): {
     initialView: 'landing' | 'chat' | 'code';
     landingPage: 'home' | 'benchmarks' | 'downloads' | 'android';
@@ -102,6 +95,14 @@ export default function App() {
   const [landingPage, setLandingPage] = useState<'home' | 'benchmarks' | 'downloads' | 'android'>(
     initialRoute.landingPage
   );
+
+  const [user, setUser] = useState<User | null>(null);
+  // Never block the public landing page behind a full-screen auth splash on static/cold boot
+  const [authLoading, setAuthLoading] = useState(() => view !== 'landing');
+  const authFlowPendingRef = useRef(false);
+  const handleAuthFlowPendingChange = useCallback((pending: boolean) => {
+    authFlowPendingRef.current = pending;
+  }, []);
 
   // Chats state (synced with Firestore when authenticated, local fallback when guest)
   const [chats, setChats] = useState<ChatSession[]>([]);
@@ -362,31 +363,48 @@ export default function App() {
       }
     }, 2500);
 
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    let unsubscribe: (() => void) | null = null;
+    try {
+      unsubscribe = onAuthStateChanged(
+        auth,
+        (currentUser) => {
+          resolved = true;
+          window.clearTimeout(bootFallbackTimer);
+          setUser(currentUser);
+          setAuthLoading(false);
+
+          if (currentUser) {
+            // Non-blocking, deduplicated background profile sync
+            void syncUserProfile(currentUser).catch(() => {});
+
+            // Let AuthModal complete its active sign-in/sign-up handoff without racing
+            if (authFlowPendingRef.current) {
+              return;
+            }
+            setAuthModalOpen(false);
+            setInitialResetCode(null);
+            setView('chat');
+          } else {
+            authFlowPendingRef.current = false;
+          }
+        },
+        () => {
+          resolved = true;
+          window.clearTimeout(bootFallbackTimer);
+          setAuthLoading(false);
+        }
+      );
+    } catch {
       resolved = true;
       window.clearTimeout(bootFallbackTimer);
-      setUser(currentUser);
       setAuthLoading(false);
-
-      if (currentUser) {
-        // Non-blocking, deduplicated background profile sync
-        void syncUserProfile(currentUser).catch(() => {});
-
-        // Let AuthModal complete its active sign-in/sign-up handoff without racing
-        if (authFlowPendingRef.current) {
-          return;
-        }
-        setAuthModalOpen(false);
-        setInitialResetCode(null);
-        setView('chat');
-      } else {
-        authFlowPendingRef.current = false;
-      }
-    });
+    }
 
     return () => {
       window.clearTimeout(bootFallbackTimer);
-      unsubscribe();
+      try {
+        unsubscribe?.();
+      } catch {}
     };
   }, []);
 
@@ -423,20 +441,36 @@ export default function App() {
 
   // Subscribe to global platform settings (live across all sessions)
   useEffect(() => {
-    const unsub = subscribeToPlatformConfig(
-      (cfg) => setPlatformConfig(cfg),
-      () => {}
-    );
-    return () => unsub();
+    try {
+      const unsub = subscribeToPlatformConfig(
+        (cfg) => setPlatformConfig(cfg),
+        () => {}
+      );
+      return () => {
+        try {
+          unsub();
+        } catch {}
+      };
+    } catch {
+      return;
+    }
   }, []);
 
   // Subscribe to permanent admin-engraved model memories (live across all models & chats)
   useEffect(() => {
-    const unsub = subscribeToModelMemories(
-      (items) => setModelMemories(items),
-      () => {}
-    );
-    return () => unsub();
+    try {
+      const unsub = subscribeToModelMemories(
+        (items) => setModelMemories(items),
+        () => {}
+      );
+      return () => {
+        try {
+          unsub();
+        } catch {}
+      };
+    } catch {
+      return;
+    }
   }, []);
 
   // Subscribe to own user profile (for live termination enforcement) & check admin status

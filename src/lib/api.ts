@@ -39,8 +39,24 @@ function normalizeApiBase(rawValue: string): string {
   }
 }
 
-const NORMALIZED_API_BASE = normalizeApiBase(String(import.meta.env.VITE_API_BASE_URL || ''));
+const BUILD_TIME_API_BASE = normalizeApiBase(String(import.meta.env.VITE_API_BASE_URL || ''));
 const IS_STATIC_HOST_BUILD = String(import.meta.env.VITE_STATIC_HOST || '').toLowerCase() === 'true';
+
+function readRuntimeApiBase(): string {
+  if (typeof window === 'undefined') return '';
+  const runtimeOverride = (window as unknown as { __LONGCLAW_API_BASE_URL__?: unknown })
+    .__LONGCLAW_API_BASE_URL__;
+  return typeof runtimeOverride === 'string' ? normalizeApiBase(runtimeOverride) : '';
+}
+
+function isKnownStaticOnlyHost(hostname: string): boolean {
+  return (
+    /\.pages\.dev$/i.test(hostname) ||
+    /\.github\.io$/i.test(hostname) ||
+    /\.netlify\.app$/i.test(hostname) ||
+    /\.surge\.sh$/i.test(hostname)
+  );
+}
 
 function isFullStackRuntimeHost(): boolean {
   if (IS_STATIC_HOST_BUILD) return false;
@@ -55,12 +71,18 @@ function isFullStackRuntimeHost(): boolean {
   );
 }
 
-function getEffectiveApiBase(): string {
-  if (!NORMALIZED_API_BASE) return '';
-  if (isFullStackRuntimeHost()) return '';
+export function getApiBaseUrl(): string {
+  const configuredBase = readRuntimeApiBase() || BUILD_TIME_API_BASE;
+  if (!configuredBase) return '';
+
+  // Allow explicit runtime override even in dev/full-stack hosts, but keep same-origin relative on full-stack hosts when only build-time env is set
+  if (!readRuntimeApiBase() && isFullStackRuntimeHost()) {
+    return '';
+  }
+
   if (typeof window !== 'undefined') {
     try {
-      const parsed = new URL(NORMALIZED_API_BASE);
+      const parsed = new URL(configuredBase);
       if (parsed.origin === window.location.origin && (!parsed.pathname || parsed.pathname === '/')) {
         return '';
       }
@@ -68,37 +90,37 @@ function getEffectiveApiBase(): string {
       return '';
     }
   }
-  return NORMALIZED_API_BASE;
+  return configuredBase;
 }
 
 export function apiUrl(path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const base = getEffectiveApiBase();
+  const base = getApiBaseUrl();
   return base ? `${base}${normalizedPath}` : normalizedPath;
 }
 
 export function isStaticHostWithoutBackend(): boolean {
   if (isFullStackRuntimeHost()) return false;
-  if (getEffectiveApiBase()) return false;
+  if (getApiBaseUrl()) return false;
   if (IS_STATIC_HOST_BUILD) return true;
   if (typeof window === 'undefined') return false;
-  return /\.github\.io$/i.test(window.location.hostname);
+  return isKnownStaticOnlyHost(window.location.hostname);
 }
 
 /**
- * GitHub Pages (both *.github.io and custom domains) returns 404 or 405 Method Not Allowed
- * (or an HTML 404.html fallback) when POSTing to /api/* without a connected backend.
+ * Static hosts (Cloudflare Pages, GitHub Pages, Netlify, etc.) return 404, 405 Method Not Allowed,
+ * or an HTML SPA fallback when calling /api/* without a connected backend.
  */
 export function isStaticHostErrorResponse(res: Response): boolean {
   if (isFullStackRuntimeHost()) return false;
-  if (getEffectiveApiBase()) return false;
+  if (getApiBaseUrl()) return false;
   if (res.status === 404 || res.status === 405) return true;
   const contentType = (res.headers.get('content-type') || '').toLowerCase();
-  return !res.ok && contentType.includes('text/html');
+  return contentType.includes('text/html');
 }
 
 export function getStaticHostNotice(lang: 'en' | 'tr'): string {
   return lang === 'tr'
-    ? 'Bu site statik olarak (GitHub Pages) barındırılıyor. Canlı Longclaw yanıtları için bir sunucu adresi (VITE_API_BASE_URL) bağlayın veya uygulamayı tam sürüm sunucusunda açın.'
-    : 'This site is running as a static GitHub Pages host. To enable live Longclaw replies, connect a backend URL (VITE_API_BASE_URL) or open the full-stack server.';
+    ? 'Bu site şu anda arka uç sunucusu olmadan statik olarak barındırılıyor. Canlı Longclaw yanıtları için derleme zamanında VITE_API_BASE_URL tanımlayın veya tam sürüm sunucusunu kullanın.'
+    : 'This site is running as a static frontend without a connected backend. Set VITE_API_BASE_URL at build time to connect an API server, or open the full-stack deployment.';
 }

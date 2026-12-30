@@ -1,3 +1,5 @@
+import { apiUrl, isStaticHostWithoutBackend } from './api';
+
 const WINDOWS_SETUP_FILENAME = 'Longclaw-Setup-1.3.0.exe';
 const MIN_VALID_EXE_BYTES = 100_000;
 
@@ -29,18 +31,17 @@ async function fetchVerifiedExe(url: string): Promise<ArrayBuffer | null> {
 
 /**
  * Downloads Longclaw-Setup-1.3.0.exe safely by fetching the static CDN binary first
- * (with /api/desktop/download-exe fallback) and strictly verifying the Windows MZ PE
- * header + minimum byte length before triggering the browser file save.
- * Prevents saving corrupted HTML/JSON error pages as broken .exe files.
+ * (with optional /api/desktop/download-exe fallback when a backend is available) and
+ * strictly verifying the Windows MZ PE header + minimum byte length before saving.
  */
 export async function downloadWindowsSetupExe(): Promise<{ ok: boolean; bytes?: number }> {
-  const origin =
-    typeof window !== 'undefined' ? window.location.origin : 'https://longclaw.vercel.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
-  const candidates = [
-    '/downloads/Longclaw-Setup-1.3.0.exe?v=1.3.0',
-    `/api/desktop/download-exe?url=${encodeURIComponent(origin)}&v=1.3.0`,
-  ];
+  const candidates = ['/downloads/Longclaw-Setup-1.3.0.exe?v=1.3.0'];
+  if (!isStaticHostWithoutBackend()) {
+    const query = origin ? `?url=${encodeURIComponent(origin)}&v=1.3.0` : '?v=1.3.0';
+    candidates.push(apiUrl(`/api/desktop/download-exe${query}`));
+  }
 
   let verifiedBuffer: ArrayBuffer | null = null;
   for (const url of candidates) {
